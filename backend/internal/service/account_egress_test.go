@@ -161,7 +161,7 @@ func TestAccountEgressForwardUsesSelectedProxyAndReleases(t *testing.T) {
 			var result *OpenAIForwardResult
 			var err error
 			if route == "ws_bridge" {
-				result, err = svc.proxyOpenAIWSHTTPBridgeTurn(context.Background(), c, account, "test-token", body, len(body), "gpt-6-astra", "", "", "", "", 1, func([]byte) error { return nil })
+				result, err = svc.proxyOpenAIWSHTTPBridgeTurn(context.Background(), c, account, "test-token", body, len(body), "gpt-6-astra", "", "", "", "", 1, nil, func([]byte) error { return nil })
 			} else {
 				result, err = svc.Forward(context.Background(), c, account, body)
 			}
