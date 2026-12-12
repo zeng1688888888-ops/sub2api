@@ -90,7 +90,7 @@ func TestSVGProbeLegacySettingsWaitForExplicitEffort(t *testing.T) {
 
 func TestSVGProbeModelAndRouteEffortLimits(t *testing.T) {
 	for model, want := range map[string][]string{
-		"gpt-6.2-Astra-2026-11-17": {"low", "medium", "high", "xhigh", "max", "ultra"},
+		"gpt-6.2-Astra-2026-11-17": {"low", "medium", "high", "xhigh", "max"},
 		"gpt-6.1-sol":              {"low", "medium", "high", "xhigh", "max"},
 		"gpt-5.5":                  {"low", "medium", "high", "xhigh"},
 		"gpt-4o":                   {"none"},
@@ -134,7 +134,9 @@ func TestSVGProbeUsesTextGatewayAndSavesLatest(t *testing.T) {
 	cfg.Model = "gpt-6.2-Astra"
 	levels, err := AccountSVGProbeReasoningEfforts(cfg.Model)
 	require.NoError(t, err)
-	require.Equal(t, []string{"low", "medium", "high", "xhigh", "max", "ultra"}, levels)
+	require.Equal(t, []string{"low", "medium", "high", "xhigh", "max"}, levels)
+	cfg.ReasoningEffort = "ultra"
+	require.Error(t, svc.SaveAccountSVGProbeSettings(context.Background(), cfg))
 	var previousPath string
 	for i, effort := range levels {
 		cfg.ReasoningEffort = effort
@@ -153,14 +155,8 @@ func TestSVGProbeUsesTextGatewayAndSavesLatest(t *testing.T) {
 		require.Equal(t, strings.ToLower(cfg.Model), strings.ToLower(gjson.GetBytes(upstream.lastBody, "model").String()))
 		require.Contains(t, upstream.lastReq.URL.Path, "responses")
 		wireEffort := gjson.GetBytes(upstream.lastBody, "reasoning.effort").String()
-		if effort == "ultra" {
-			require.Equal(t, "xhigh", wireEffort)
-			require.True(t, gjson.GetBytes(upstream.lastBody, "multi_agent.enabled").Bool())
-			require.Contains(t, upstream.lastReq.Header.Get("OpenAI-Beta"), "responses-multi-agent=v1")
-		} else {
-			require.Equal(t, effort, wireEffort)
-			require.False(t, gjson.GetBytes(upstream.lastBody, "multi_agent").Exists())
-		}
+		require.Equal(t, effort, wireEffort)
+		require.False(t, gjson.GetBytes(upstream.lastBody, "multi_agent").Exists())
 		data, mime, err := svc.ReadAccountSVGProbe(context.Background(), account.ID, result.ID)
 		require.NoError(t, err)
 		require.Equal(t, "text/html", mime)
@@ -183,22 +179,26 @@ func TestSVGProbeFailureClassificationAndIncompleteStream(t *testing.T) {
 		err  error
 		code string
 	}{{context.DeadlineExceeded, "timeout"}, {context.Canceled, "cancelled"}, {&UpstreamFailoverError{StatusCode: 429}, "rate_limited"}, {&UpstreamFailoverError{StatusCode: 403}, "access_denied"}, {errors.New("invalid_svg: invalid XML"), "invalid_svg"}, {fmt.Errorf("stream read error: %w", io.ErrUnexpectedEOF), "stream_interrupted"}} {
-		code, _ := svgProbeFailure(tc.err)
+		code, _ := svgProbeFailure(context.Background(), tc.err, accountSVGProbeTimeout("max"))
 		require.Equal(t, tc.code, code)
 	}
-	_, err := svgProbeResponseText([]byte("data: {\"type\":\"response.output_text.delta\",\"delta\":\"<svg/>\"}\n\n"), false)
+	_, err := svgProbeResponseText([]byte("data: {\"type\":\"response.output_text.delta\",\"delta\":\"<svg/>\"}\n\n"))
 	require.Error(t, err)
-	_, err = svgProbeResponseText([]byte("data: {\"type\":\"response.incomplete\"}\n\n"), false)
+	_, err = svgProbeResponseText([]byte("data: {\"type\":\"response.incomplete\"}\n\n"))
 	require.Error(t, err)
 }
 
-func TestSVGProbeUltraSelectsRootFinalArtwork(t *testing.T) {
+func TestSVGProbeSelectsRootFinalArtwork(t *testing.T) {
 	const deltas = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"child draft\"}\n\n"
 	const done = `data: {"type":"response.completed","response":{"status":"completed","output":[{"type":"message","agent":{"agent_name":"/root/artist"},"content":[{"type":"output_text","text":"child draft"}]},{"type":"message","phase":"commentary","agent":{"agent_name":"/root"},"content":[{"type":"output_text","text":"working"}]},{"type":"message","phase":"final_answer","agent":{"agent_name":"/root"},"content":[{"type":"output_text","text":"<svg/>"}]}]}}`
-	text, err := svgProbeResponseText([]byte(deltas+done+"\n\n"), true)
+	text, err := svgProbeResponseText([]byte(deltas + done + "\n\n"))
 	require.NoError(t, err)
 	require.Equal(t, "<svg/>", text)
-	_, err = svgProbeResponseText([]byte(deltas+"data: {\"type\":\"response.completed\",\"response\":{\"output\":[]}}\n\n"), true)
+	const empty = "data: {\"type\":\"response.completed\",\"response\":{\"output\":[]}}\n\n"
+	text, err = svgProbeResponseText([]byte(deltas + empty))
+	require.NoError(t, err)
+	require.Equal(t, "child draft", text)
+	_, err = svgProbeResponseText([]byte(empty))
 	require.Error(t, err)
 }
 func TestSVGProbePerAccountLock(t *testing.T) {
