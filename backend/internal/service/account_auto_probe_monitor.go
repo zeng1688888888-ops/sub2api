@@ -14,7 +14,8 @@ import (
 const AccountAutomaticProbeInterval = 8 * time.Minute
 const accountAutomaticProbePollInterval = 15 * time.Second
 const accountSVGProbeMonitorLeaderKey = "openai:pelican-probe:leader"
-const accountSVGProbeMonitorLeaderTTL = 7 * time.Minute
+const accountSVGProbeMonitorCycleTimeout = accountSVGProbeMaxEffortTimeout + time.Minute
+const accountSVGProbeMonitorLeaderTTL = accountSVGProbeMonitorCycleTimeout + time.Minute
 const accountSVGProbeMonitorMaxPerCycle = 2
 
 type accountSVGProbeDueLister interface {
@@ -101,7 +102,7 @@ func (s *UpstreamBillingProbeService) RunAccountSVGProbeDue(ctx context.Context)
 		return nil
 	}
 	defer release()
-	ctx, cancel := context.WithTimeout(ctx, accountSVGProbeMonitorLeaderTTL-time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, accountSVGProbeMonitorCycleTimeout)
 	defer cancel()
 	accounts, err := s.listDueAccountSVGProbeAccounts(ctx, time.Now().UTC())
 	if err != nil {

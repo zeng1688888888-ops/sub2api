@@ -12,7 +12,7 @@ const Dialog = defineComponent({ props: ['show'], template: '<div v-if="show"><s
 const account = { id: 2, platform: 'openai', type: 'oauth', name: 'Test GPT' } as Account
 const result = { id: 'test-result', status: 'generated', model: 'gpt-6.1-sol', prompt: 'Draw a chicken', prompt_index: 0, started_at: '2026-11-13T00:00:00Z', finished_at: '2026-11-13T00:00:10Z', latency_ms: 10000, message: 'Review SVG', has_svg: true }
 const global = { stubs: { BaseDialog: Dialog } }
-const efforts = ['low', 'medium', 'high', 'xhigh', 'max', 'ultra']
+const efforts = ['low', 'medium', 'high', 'xhigh', 'max']
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.get.mockResolvedValue({ model: 'gpt-6.2-Astra', prompts: ['Prompt one', 'Prompt two'] })
@@ -42,7 +42,8 @@ it('retests a single account and emits its saved result', async () => {
   expect(mocks.run).toHaveBeenCalledWith(2, expect.any(AbortSignal))
   expect(wrapper.emitted('updated')?.[0]?.[0]).toMatchObject({ id: 2, svg_probe: result })
 })
-it('saves multiple independent prompts and sequentially tests the selected accounts', async () => {
+it('requires a supported replacement for saved Ultra before sequential testing', async () => {
+  mocks.get.mockResolvedValue({ model: 'gpt-6.2-Astra', reasoning_effort: 'ultra', prompts: ['Prompt one', 'Prompt two'] })
   const wrapper = mount(Settings, { props: { show: false, accountIds: [2, 3] }, global })
   await wrapper.setProps({ show: true }); await flushPromises()
   expect(wrapper.findAll('textarea')).toHaveLength(2)
@@ -52,11 +53,11 @@ it('saves multiple independent prompts and sequentially tests the selected accou
   for (const key of ['save', 'saveAndRun', 'allAccounts']) {
     expect(wrapper.findAll('button').find(b => b.text() === `admin.accounts.svgProbe.${key}`)?.element.disabled).toBe(true)
   }
-  await select.setValue('ultra')
+  await select.setValue('max')
   await wrapper.findAll('textarea')[0].setValue('自定义第一题\n第二行')
   await wrapper.findAll('button').find(b => b.text() === 'admin.accounts.svgProbe.saveAndRun')!.trigger('click')
   await flushPromises()
-  expect(mocks.save).toHaveBeenCalledWith({ model: 'gpt-6.2-Astra', reasoning_effort: 'ultra', prompts: ['自定义第一题\n第二行', 'Prompt two'], use_egress_pool: false })
+  expect(mocks.save).toHaveBeenCalledWith({ model: 'gpt-6.2-Astra', reasoning_effort: 'max', prompts: ['自定义第一题\n第二行', 'Prompt two'], use_egress_pool: false })
   expect(mocks.run.mock.calls.map(c => c[0])).toEqual([2, 3])
   expect(wrapper.emitted('updated')).toHaveLength(2)
 })
@@ -103,7 +104,7 @@ it('loads settings when initially open and allows changing prompts again after s
 })
 
 it('requires a fresh choice when switching models and offers only that model’s levels', async () => {
-  mocks.get.mockResolvedValue({ model: 'gpt-6.2-Astra', reasoning_effort: 'ultra', prompts: ['Draw it'] })
+  mocks.get.mockResolvedValue({ model: 'gpt-6.2-Astra', reasoning_effort: 'max', prompts: ['Draw it'] })
   mocks.efforts.mockImplementation(async model => model === 'gpt-5.5' ? efforts.slice(0, 4) : efforts)
   const wrapper = mount(Settings, { props: { show: true, accountIds: [2] }, global })
   await flushPromises()
@@ -125,4 +126,35 @@ it('opens settings when a single-account test needs its first effort selection',
   await flushPromises()
   expect(wrapper.emitted('settings')).toEqual([[account.id]])
   expect(wrapper.emitted('updated')).toBeUndefined()
+})
+
+it('labels the saved result on a connection error until a fresh result arrives', async () => {
+  const saved = { ...result, reasoning_effort: 'xhigh' } as NonNullable<Account['svg_probe']>
+  mocks.run.mockRejectedValueOnce({ code: 'ERR_NETWORK', message: 'Network error' })
+  const wrapper = mount(Cell, { props: { account: { ...account, svg_probe: saved } }, global })
+  await wrapper.findAll('button').find(b => b.text() === 'admin.accounts.svgProbe.retest')!.trigger('click')
+  await flushPromises()
+  expect(wrapper.get('[role="alert"]').text()).toBe('admin.accounts.svgProbe.connectionInterrupted')
+  expect(wrapper.text()).toContain('admin.accounts.svgProbe.previousResult')
+  expect(wrapper.text()).toContain('admin.accounts.svgProbe.noManualResult')
+  expect(wrapper.text()).toContain('admin.accounts.svgProbe.efforts.xhigh')
+  expect(wrapper.text()).not.toContain('admin.accounts.svgProbe.generated')
+  await wrapper.setProps({ account: { ...account, svg_probe: { ...saved } } })
+  expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+  await wrapper.setProps({ account: { ...account, svg_probe: { ...saved, id: 'new-result', reasoning_effort: 'max' } } })
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  expect(wrapper.text()).toContain('admin.accounts.svgProbe.generated')
+  expect(wrapper.text()).toContain('admin.accounts.svgProbe.efforts.max')
+})
+
+it('reports a timed-out batch item and continues to the next account', async () => {
+  mocks.get.mockResolvedValue({ model: 'gpt-6.2-Astra', reasoning_effort: 'max', prompts: ['Draw it'] })
+  mocks.run.mockRejectedValueOnce({ status: 524, message: 'Request failed with status code 524' })
+  const wrapper = mount(Settings, { props: { show: true, accountIds: [2, 3] }, global })
+  await flushPromises()
+  await wrapper.findAll('button').find(b => b.text() === 'admin.accounts.svgProbe.saveAndRun')!.trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).toContain('admin.accounts.svgProbe.requestTimeout')
+  expect(wrapper.emitted('updated')).toHaveLength(1)
+  expect(mocks.run.mock.calls.map(call => call[0])).toEqual([2, 3])
 })

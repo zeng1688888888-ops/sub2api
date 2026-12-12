@@ -17,9 +17,14 @@ export async function saveSVGProbeSettings(settings: SVGProbeSettings): Promise<
   return (await apiClient.put<SVGProbeSettings>('/admin/accounts/svg-probe/settings', settings)).data
 }
 export async function runSVGProbe(id: number, signal?: AbortSignal): Promise<AccountSVGProbeResult> {
-  return (await apiClient.post<AccountSVGProbeResult>(
-    '/admin/accounts/' + id + '/svg-probe', {}, { timeout: 330000, signal }
-  )).data
+  const { data } = await apiClient.post<AccountSVGProbeResult>(
+    '/admin/accounts/' + id + '/svg-probe', {}, { params: { keepalive: '1' }, timeout: 16 * 60_000, signal }
+  )
+  // A proxy can close a 200 response after a heartbeat but before its JSON result.
+  if (!data?.id || (data.status !== 'generated' && data.status !== 'failed')) {
+    throw Object.assign(new Error('Incomplete pelican test response'), { code: 'SVG_PROBE_INCOMPLETE_RESPONSE' })
+  }
+  return data
 }
 export async function getSVGProbeImage(id: number, resultId: string, signal?: AbortSignal): Promise<Blob> {
   return (await apiClient.get('/admin/accounts/' + id + '/svg-probe/' + encodeURIComponent(resultId) + '/image', {

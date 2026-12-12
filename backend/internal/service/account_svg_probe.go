@@ -21,7 +21,6 @@ import (
 
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	pkghttputil "github.com/Wei-Shaw/sub2api/internal/pkg/httputil"
-	"github.com/Wei-Shaw/sub2api/internal/pkg/openai"
 	"github.com/Wei-Shaw/sub2api/internal/service/basispoints"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -30,9 +29,11 @@ import (
 const AccountSVGProbeExtraKey = "account_svg_probe"
 const accountSVGProbeSettingsKey = "account_svg_probe_settings"
 const accountSVGProbeMaxBytes = 1 << 20
-const accountSVGProbeTimeout = 5 * time.Minute
+const accountSVGProbeDefaultTimeout = 5 * time.Minute
+const accountSVGProbeMaxEffortTimeout = 15 * time.Minute
 
 var accountSVGProbeModelPattern = regexp.MustCompile(`^gpt-[A-Za-z0-9][A-Za-z0-9._-]{0,95}$`)
+var errSVGProbeDeadline = errors.New("SVG probe time limit reached")
 var errSVGProbeEffortRequired = infraerrors.BadRequest("SVG_PROBE_EFFORT_REQUIRED", "请先在鹈鹕测试设置中选择并保存推理强度")
 
 type AccountSVGProbeSettings struct {
@@ -76,9 +77,9 @@ func AccountSVGProbeReasoningEfforts(model string) ([]string, error) {
 	levels := newConfiguredCodexModelDescriptor(catalogModel).SupportedReasoningLevels
 	efforts := make([]string, 0, len(levels))
 	for _, level := range levels {
-		// Earlier Codex models advertise client-side delegation. This probe uses
-		// hosted delegation, available on GPT-6.2 Sol and Astra.
-		if level.Effort == "ultra" && openai.GPT62ModelID(catalogModel) == "" {
+		// Ultra requires multi-agent delegation. The probe uses a single
+		// Responses call on a ChatGPT plan account.
+		if level.Effort == "ultra" {
 			continue
 		}
 		efforts = append(efforts, level.Effort)
@@ -123,6 +124,11 @@ func (s *AccountTestService) GetAccountSVGProbeSettings(ctx context.Context) (*A
 	var v AccountSVGProbeSettings
 	if err = json.Unmarshal([]byte(raw), &v); err != nil {
 		return nil, err
+	}
+	// Keep legacy Ultra settings editable and wait for an explicit replacement
+	// before running manual or scheduled probes at a different effort.
+	if strings.EqualFold(strings.TrimSpace(v.ReasoningEffort), "ultra") {
+		v.ReasoningEffort = ""
 	}
 	if err = validateAccountSVGProbeSettings(&v); err != nil {
 		return nil, err
@@ -190,21 +196,43 @@ func accountSVGProbeFile(accountID int64, id string, mime ...string) (string, er
 	}
 	return filepath.Join(base, "account-svg-probes", fmt.Sprintf("%d", accountID), id+extension), nil
 }
-func svgProbeFailure(err error) (string, string) {
+func accountSVGProbeTimeout(effort string) time.Duration {
+	if effort == "max" {
+		return accountSVGProbeMaxEffortTimeout
+	}
+	return accountSVGProbeDefaultTimeout
+}
+
+func svgProbeFailure(ctx context.Context, err error, limit time.Duration) (string, string) {
 	if strings.HasPrefix(err.Error(), "invalid_svg:") {
 		return "invalid_svg", truncateString(err.Error(), 300)
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
-		return "timeout", "鹈鹕测试超过5分钟，未返回完整动画；请稍后重试"
+		if errors.Is(context.Cause(ctx), errSVGProbeDeadline) {
+			return "timeout", fmt.Sprintf("鹈鹕测试已达到 %d 分钟时限，未收到完整动画", int(limit/time.Minute))
+		}
+		if ctx.Err() == nil {
+			return "timeout", "等待上游响应超时，未收到完整动画"
+		}
+		return "timeout", "测试请求提前超时，未收到完整动画"
 	}
 	if errors.Is(err, context.Canceled) {
 		return "cancelled", "SVG测试已取消"
+	}
+	if strings.Contains(err.Error(), "stream data interval timeout") {
+		return "timeout", "等待上游响应流的下一段数据超时，未收到完整动画"
 	}
 	if errors.Is(err, io.ErrUnexpectedEOF) || strings.Contains(strings.ToLower(err.Error()), "unexpected eof") || strings.Contains(strings.ToLower(err.Error()), "stream read error") {
 		return "stream_interrupted", "上游响应未完成就断开连接，请检查测试使用的网络或代理后重试；这不是动画格式错误"
 	}
 	var upstream *UpstreamFailoverError
 	if errors.As(err, &upstream) {
+		if upstream.StatusCode == http.StatusGatewayTimeout || upstream.StatusCode == http.StatusRequestTimeout {
+			return "timeout", fmt.Sprintf("等待上游响应超时（HTTP %d），未收到完整动画", upstream.StatusCode)
+		}
+		if extractUpstreamErrorMessage(upstream.ResponseBody) == "OpenAI upstream stream idle timeout before model output" {
+			return "timeout", "等待上游开始输出时，响应流超时，未收到完整动画"
+		}
 		if upstream.StatusCode == 429 {
 			return "rate_limited", "上游限流，请稍后重试"
 		}
@@ -284,7 +312,8 @@ func (s *AccountTestService) probeAccountSVG(ctx context.Context, id int64, only
 		ID: uuid.NewString(), Status: "failed", Model: settings.Model, ReasoningEffort: settings.ReasoningEffort,
 		Prompt: settings.Prompts[index], PromptIndex: index, StartedAt: time.Now().UTC(),
 	}
-	probeCtx, cancel := context.WithTimeout(ctx, accountSVGProbeTimeout)
+	limit := accountSVGProbeTimeout(settings.ReasoningEffort)
+	probeCtx, cancel := context.WithTimeoutCause(ctx, limit, errSVGProbeDeadline)
 	defer cancel()
 	result.Route = "account_default"
 	if settings.UseEgressPool && a.HasEgressPool() {
@@ -309,7 +338,7 @@ func (s *AccountTestService) probeAccountSVG(ctx context.Context, id int64, only
 		}
 	}
 	if runErr != nil {
-		result.Failure, result.Message = svgProbeFailure(runErr)
+		result.Failure, result.Message = svgProbeFailure(probeCtx, runErr, limit)
 		if result.Failure == "invalid_svg" && len(data) > 0 && len(data) <= accountSVGProbeMaxBytes {
 			if sourcePath, e := accountSVGProbeFile(id, result.ID, "text/plain"); e == nil {
 				if e = os.MkdirAll(filepath.Dir(sourcePath), 0700); e == nil {
@@ -390,15 +419,6 @@ func (s *AccountTestService) runAccountSVGProbe(ctx context.Context, a *Account,
 		"model": settings.Model, "stream": true, "store": false,
 		"input": []any{map[string]any{"role": "user", "content": []any{map[string]any{"type": "input_text", "text": instructions + prompt}}}},
 	}
-	if effort == "ultra" {
-		// Ultra opts into delegation. Responses takes the model's underlying inference effort.
-		descriptor := newConfiguredCodexModelDescriptor(normalizeCodexModel(mappedModel))
-		if descriptor.MultiAgentReasoningEffort == nil {
-			return nil, "", fmt.Errorf("模型 %s 未提供多智能体推理强度", mappedModel)
-		}
-		effort = *descriptor.MultiAgentReasoningEffort
-		payload["multi_agent"] = map[string]bool{"enabled": true}
-	}
 	if effort != "none" {
 		payload["reasoning"] = map[string]string{"effort": effort}
 	}
@@ -410,9 +430,6 @@ func (s *AccountTestService) runAccountSVGProbe(ctx context.Context, a *Account,
 	c, _ := gin.CreateTestContext(recorder)
 	c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", bytes.NewReader(body)).WithContext(ctx)
 	c.Request.Header.Set("Content-Type", "application/json")
-	if settings.ReasoningEffort == "ultra" {
-		c.Request.Header.Set("OpenAI-Beta", "responses-multi-agent=v1")
-	}
 	c.Request.Header.Set("Session-Id", "account-svg-probe-"+uuid.NewString())
 	forwarded, err := gateway.Forward(pkghttputil.WithUpstreamCancellation(ctx), c, a, body)
 	if err != nil {
@@ -433,7 +450,7 @@ func (s *AccountTestService) runAccountSVGProbe(ctx context.Context, a *Account,
 	if recorder.Code >= 400 {
 		return nil, "", &UpstreamFailoverError{StatusCode: recorder.Code}
 	}
-	text, err := svgProbeResponseText(recorder.Body.Bytes(), settings.ReasoningEffort == "ultra")
+	text, err := svgProbeResponseText(recorder.Body.Bytes())
 	if err != nil {
 		return nil, "", err
 	}
@@ -443,7 +460,7 @@ func (s *AccountTestService) runAccountSVGProbe(ctx context.Context, a *Account,
 	}
 	return safe, "text/html", nil
 }
-func svgProbeResponseText(body []byte, multiAgent bool) (string, error) {
+func svgProbeResponseText(body []byte) (string, error) {
 	var delta, final strings.Builder
 	completed := false
 	for _, payload := range openAICodexStateStreamEvents(body) {
@@ -497,9 +514,7 @@ func svgProbeResponseText(body []byte, multiAgent bool) (string, error) {
 	if final.Len() > 0 {
 		return final.String(), nil
 	}
-	// Multi-agent deltas can interleave drafts from several agents. Only the
-	// root's completed output can be archived as the generated animation.
-	if !multiAgent && delta.Len() > 0 {
+	if delta.Len() > 0 {
 		return delta.String(), nil
 	}
 	return "", errors.New("模型返回了空内容")

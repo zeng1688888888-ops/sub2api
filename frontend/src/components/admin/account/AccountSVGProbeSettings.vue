@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { Account } from '@/types'
 import { getSVGProbeReasoningEfforts, getSVGProbeSettings, saveSVGProbeSettings, runSVGProbe } from '@/api/admin/accountSvgProbe'
 import { getById, list } from '@/api/admin/accounts'
+import { svgProbeErrorMessage } from '@/utils/svgProbeError'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 
 const props = defineProps<{ show: boolean; accountIds: number[] }>()
@@ -115,7 +116,7 @@ async function batch(all = false) {
         outcomes.value.push({ id, name: account.name, status: result.status, message: result.message })
       } catch (e) {
         if (request.signal.aborted) break
-        outcomes.value.push({ id, name: account?.name || '#' + id, status: 'failed', message: (e as Error).message })
+        outcomes.value.push({ id, name: account?.name || '#' + id, status: 'failed', message: svgProbeErrorMessage(e, t) })
       }
       completed.value++
     }
@@ -147,7 +148,6 @@ async function batch(all = false) {
         </div>
         <p v-if="effortError" role="alert" class="text-sm text-red-500">{{ effortError }}</p>
         <p v-else-if="!reasoningEffort" class="text-xs text-gray-500">{{ t('admin.accounts.svgProbe.effortHint') }}</p>
-        <p v-else-if="reasoningEffort === 'ultra'" class="text-xs text-gray-500">{{ t('admin.accounts.svgProbe.ultraHint') }}</p>
         <label class="flex items-center gap-2 text-sm"><input v-model="useEgressPool" type="checkbox" :disabled="running || saving" />{{ t('admin.accounts.svgProbe.useEgressPool') }}</label>
         <p class="text-xs text-gray-500">{{ t('admin.accounts.svgProbe.routeHint') }}</p>
         <div class="flex items-center justify-between"><label class="input-label mb-0">{{ t('admin.accounts.svgProbe.prompts') }} ({{ prompts.length }}/30)</label>
