@@ -58,6 +58,15 @@ const messages: Record<string, string> = {
   'keys.usage': 'Usage',
 }
 
+const { query, replace } = vi.hoisted(() => ({
+  query: {} as Record<string, string>,
+  replace: vi.fn(),
+}))
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ query, hash: '' }),
+  useRouter: () => ({ replace }),
+}))
+
 vi.mock('@/api', () => ({
   keysAPI: {
     list: listKeys,
@@ -140,7 +149,7 @@ const createApiKey = (): ApiKey => ({
 })
 
 const AppLayoutStub = {
-  template: '<div><slot /></div>',
+  template: '<div><slot name="heading" /><slot /></div>',
 }
 
 const TablePageLayoutStub = {
@@ -234,7 +243,7 @@ const mountView = async () => {
         BaseDialog: {
           props: ['show', 'title'],
           emits: ['close'],
-          template: '<div v-if="show" role="dialog"><button data-test="close-dialog" @click="$emit(\'close\')">Close</button><slot /><slot name="footer" /></div>',
+          template: '<div v-if="show" role="dialog"><slot name="title" /><button data-test="close-dialog" @click="$emit(\'close\')">Close</button><slot /><slot name="footer" /></div>',
         },
         ConfirmDialog: true,
         EmptyState: true,
@@ -269,9 +278,16 @@ const getButtonByText = (wrapper: VueWrapper, text: string) => {
   return button
 }
 
+async function openEditMenu(wrapper: VueWrapper) {
+  await wrapper.get('.bk-more').trigger('click')
+  await getButtonByText(wrapper, 'keys.editKey').trigger('click')
+}
+
 describe('user KeysView column settings', () => {
   beforeEach(() => {
     localStorage.clear()
+    delete query.create
+    replace.mockClear()
 
     listKeys.mockReset()
     updateKey.mockReset()
@@ -298,6 +314,30 @@ describe('user KeysView column settings', () => {
     getAvailableGroups.mockResolvedValue([])
     getUserGroupRates.mockResolvedValue({})
     isCurrentStep.mockReturnValue(false)
+  })
+
+  it('keeps both labeled shortcuts visible outside the secondary actions menu', async () => {
+    const wrapper = await mountView()
+    expect(wrapper.get('.bk-use').text()).toContain('keys.useKey')
+    expect(wrapper.get('.bk-import').text()).toContain('keys.importToCcSwitch')
+    expect(wrapper.find('.bk-more-menu').exists()).toBe(false)
+    await wrapper.get('.bk-more').trigger('click')
+    const menu = wrapper.get('.bk-more-menu')
+    expect(menu.text()).not.toContain('keys.importToCcSwitch')
+    expect(menu.text()).toContain('keys.disable')
+    expect(menu.text()).toContain('keys.editKey')
+    expect(menu.text()).toContain('keys.deleteKey')
+    await menu.trigger('keydown', { key: 'Escape' })
+    expect(wrapper.find('.bk-more-menu').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('respects the site setting hiding the CCS shortcut', async () => {
+    getPublicSettings.mockResolvedValueOnce({ hide_ccs_import_button: true })
+    const wrapper = await mountView()
+    expect(wrapper.find('.bk-import').exists()).toBe(false)
+    expect(wrapper.find('.bk-use').exists()).toBe(true)
+    wrapper.unmount()
   })
 
   it.each([
@@ -405,7 +445,7 @@ describe('user KeysView column settings', () => {
     listKeys.mockResolvedValueOnce({ items: [key], total: 1, page: 1, page_size: 20, pages: 1 })
     updateKey.mockResolvedValue({ ...key, status, quota_used: 0 })
     const wrapper = await mountView()
-    await getButtonByText(wrapper, 'common.edit').trigger('click')
+    await openEditMenu(wrapper)
     await wrapper.get('[data-tour="key-form-name"]').setValue('Unsaved name')
     const statusSelect = wrapper.findAllComponents({ name: 'Select' })
       .find((select) => select.props('options').length === 2 &&
@@ -427,6 +467,55 @@ describe('user KeysView column settings', () => {
     await wrapper.get('#key-form').trigger('submit')
     await flushPromises()
     expect(updateKey).toHaveBeenNthCalledWith(2, key.id, expect.objectContaining({ name: 'Unsaved name', status: formStatus }))
+    wrapper.unmount()
+  })
+
+  it('keeps a masked title and submits the edited limits and custom expiration together', async () => {
+    const row = { ...createApiKey(), group_id: 1, key: 'local-fixture-1234' }
+    listKeys.mockResolvedValueOnce({ items: [row], total: 1, pages: 1 })
+    const wrapper = await mountView()
+    await openEditMenu(wrapper)
+    expect(wrapper.get('.be-title code').text()).toBe('local-...1234')
+    expect(wrapper.get('[role="dialog"]').text()).not.toContain(row.key)
+    expect(wrapper.get('#key-form-expiry').attributes('aria-checked')).toBe('false')
+    await wrapper.get('#key-form-ip').trigger('click')
+    await wrapper.get('#key-form-rate').trigger('click')
+    await wrapper.get('#key-form-expiry').trigger('click')
+    await wrapper.get('#key-form-allow').setValue('192.0.2.1\n192.0.2.2')
+    await wrapper.get('#key-form-block').setValue('198.51.100.4')
+    await wrapper.get('#key-form-quota').setValue('25.50')
+    await wrapper.get('#key-form-5h').setValue('2')
+    await wrapper.get('#key-form-1d').setValue('5.50')
+    await wrapper.get('#key-form-7d').setValue('18')
+    const presets = wrapper.findAll('.be-presets button')
+    await presets[1].trigger('click')
+    expect(presets[1].attributes('aria-pressed')).toBe('true')
+    await wrapper.get('#key-form-date').setValue('2031-03-04T15:30')
+    expect(presets[3].attributes('aria-pressed')).toBe('true')
+    expect(updateKey).not.toHaveBeenCalled()
+    await wrapper.get('#key-form').trigger('submit')
+    await flushPromises()
+    expect(updateKey).toHaveBeenCalledWith(row.id, {
+      name: row.name, group_id: 1, status: 'active', quota: 25.5,
+      ip_whitelist: ['192.0.2.1', '192.0.2.2'], ip_blacklist: ['198.51.100.4'],
+      rate_limit_5h: 2, rate_limit_1d: 5.5, rate_limit_7d: 18,
+      expires_at: new Date('2031-03-04T15:30').toISOString(),
+    })
+    wrapper.unmount()
+  })
+
+  it('discards unsaved edits and restores the original switches when reopened', async () => {
+    const wrapper = await mountView()
+    await openEditMenu(wrapper)
+    await wrapper.get('#key-form-name').setValue('Discard')
+    await wrapper.get('#key-form-ip').trigger('click')
+    await wrapper.get('#key-form-rate').trigger('click')
+    await wrapper.get('[data-test="close-dialog"]').trigger('click')
+    await openEditMenu(wrapper)
+    expect(wrapper.get('#key-form-name').element).toHaveProperty('value', 'test-key')
+    expect(wrapper.find('#key-form-allow').exists()).toBe(false)
+    expect(wrapper.find('#key-form-5h').exists()).toBe(false)
+    expect(updateKey).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 
@@ -679,6 +768,53 @@ describe('user KeysView column settings', () => {
       getAvailableGroups.mockResolvedValue(availableGroups)
     })
 
+    it('opens the existing create form from the dashboard and consumes the query once', async () => {
+      query.create = '1'
+      const wrapper = await mountView()
+      expect(wrapper.get('.be-title').text()).toBe('Create API Key')
+      expect(wrapper.find('.be-title code').exists()).toBe(false)
+      expect(wrapper.find('[data-tour="key-form-name"]').exists()).toBe(true)
+      expect(replace).toHaveBeenCalledWith({ query: { create: undefined }, hash: '' })
+    })
+
+    it('validates a custom key and submits creation limits and expiration in days', async ({ onTestFinished }) => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 0, 12, 12) })
+      onTestFinished(() => { vi.useRealTimers() })
+      const wrapper = await openCreate()
+      expect(wrapper.find('#key-form-status').exists()).toBe(false)
+      expect(wrapper.get('#key-form-custom').attributes('aria-checked')).toBe('false')
+      await wrapper.get('#key-form-name').setValue('Test key')
+      groupSelect(wrapper).vm.$emit('update:modelValue', 1)
+      await wrapper.get('#key-form-custom').trigger('click')
+      const input = wrapper.get('#key-form-custom-value')
+      await input.setValue('short')
+      expect(input.attributes('aria-invalid')).toBe('true')
+      await wrapper.get('#key-form').trigger('submit')
+      expect(showError).toHaveBeenCalledWith('keys.customKeyTooShort')
+      expect(keysAPI.create).not.toHaveBeenCalled()
+
+      await input.setValue('custom-fixture-1234')
+      expect(input.attributes('aria-invalid')).toBe('false')
+      await wrapper.get('#key-form-quota').setValue('12.50')
+      await wrapper.get('#key-form-ip').trigger('click')
+      await wrapper.get('#key-form-allow').setValue('192.0.2.1')
+      await wrapper.get('#key-form-rate').trigger('click')
+      await wrapper.get('#key-form-1d').setValue('5')
+      await wrapper.get('#key-form-expiry').trigger('click')
+      expect(wrapper.find('.be-presets [aria-pressed="true"]').exists()).toBe(false)
+      await wrapper.get('.be-presets button').trigger('click')
+      expect(wrapper.get('.be-presets button').attributes('aria-pressed')).toBe('true')
+      vi.mocked(keysAPI.create).mockResolvedValue({ ...createApiKey(), group_id: 1 })
+      await wrapper.get('#key-form').trigger('submit')
+      await flushPromises()
+      expect(keysAPI.create).toHaveBeenCalledWith(
+        'Test key', 1, 'custom-fixture-1234', ['192.0.2.1'], [], 12.5, 7,
+        { rate_limit_5h: 0, rate_limit_1d: 5, rate_limit_7d: 0 }
+      )
+      expect(wrapper.find('#key-form').exists()).toBe(false)
+      wrapper.unmount()
+    })
+
     it('classifies all configured platforms and retains the complete table filter', async () => {
       const wrapper = await openCreate()
       expect(wrapper.findAll('input[name="key-provider"]')).toHaveLength(4)
@@ -745,7 +881,7 @@ describe('user KeysView column settings', () => {
       expect(optionIds(wrapper)).toEqual([1])
       expect(groupSelect(wrapper).props('modelValue')).toBeNull()
       await wrapper.get('[data-test="close-dialog"]').trigger('click')
-      await getButtonByText(wrapper, 'common.edit').trigger('click')
+      await openEditMenu(wrapper)
       expect(wrapper.find('[data-tour="key-form-provider"]').exists()).toBe(false)
       expect(optionIds(wrapper)).toHaveLength(12)
     })

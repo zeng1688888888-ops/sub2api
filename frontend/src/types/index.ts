@@ -1841,6 +1841,7 @@ export interface AdminDataImportResult {
 }
 
 export interface CodexSessionImportRequest {
+  skip_existing?: boolean
   content?: string
   contents?: string[]
   name?: string

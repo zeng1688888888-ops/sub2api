@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { updateFavicon } from '@/utils/branding'
+import { displayBrand, updateFavicon } from '@/utils/branding'
 
 describe('updateFavicon', () => {
   beforeEach(() => {
@@ -18,5 +18,14 @@ describe('updateFavicon', () => {
 
     const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
     expect(link?.getAttribute('href')).toBe('/logo.svg')
+  })
+})
+
+describe('displayBrand', () => {
+  it('replaces legacy defaults without overriding a custom deployment name', () => {
+    expect(displayBrand('  Sub2API ')).toBe('velora')
+    expect(displayBrand('sub2api')).toBe('velora')
+    expect(displayBrand(null)).toBe('velora')
+    expect(displayBrand('  Studio One  ')).toBe('Studio One')
   })
 })

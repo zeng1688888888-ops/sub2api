@@ -1,4 +1,67 @@
 export default {
+  pixel: {
+    workspace: 'Workspace',
+    account: 'My account',
+    custom: 'Custom pages',
+    modelDetail: 'Model breakdown',
+    detail: 'Full details',
+    points: 'View trend details',
+    revealCharts: 'Show charts',
+    collapseCharts: 'Hide charts',
+    connect: 'API endpoint',
+    helloAM: 'Good morning, {name}',
+    helloPM: 'Good afternoon, {name}',
+    helloNight: 'Good evening, {name}',
+    retry: 'Reload',
+    allTime: 'All time',
+    cacheInfo: 'Cache details',
+    time: 'Time',
+    activeKeys: '{count} active',
+    inactiveKeys: '{count} inactive',
+  },
+  velora: {
+    scrollBack: 'Scroll navigation left',
+    scrollForward: 'Scroll navigation right',
+    home: 'Home',
+    more: 'More',
+    topUp: 'Top up',
+    usage: 'Usage details',
+    cost: 'Cost',
+    theme: 'Choose theme',
+    currentTheme: 'In use',
+    defaultTheme: 'Default',
+    bolt: 'Bolt Bunny Club',
+    drift: 'Pixel Roam',
+    classic: 'Classic',
+    quick: 'Quick start',
+    contact: 'Contact',
+    qqMessage: 'Message',
+    qqGroup: 'QQ group',
+    qqViewGroup: 'View group',
+    sample: 'API example',
+    switchModels: 'Switch models,',
+    keepKey: 'keep your key.',
+    replay: 'Replay',
+    subtitle: 'One key for your AI models.',
+    intro: 'Switch models, manage keys and track spending.',
+    connect: 'One key, many models',
+    bunny: 'Drag to turn the bunny, tap to wave',
+    robot: 'Say hi to the robot',
+    hello: 'Hi there!',
+    go: 'Let’s go!',
+    night: 'Good night!',
+    stars: 'Stargazing!',
+    greet: 'Hello, {name}',
+    details: 'Detailed stats',
+    days: '{count} days',
+    trend: '{metric} trend',
+    reveal: 'Show balance',
+    hide: 'Hide balance',
+    hint: 'Choose a model and key, then paste this base URL into your client.',
+    getKey: 'Get an API key',
+    copied: 'Copied',
+    keyUsage: 'Key usage',
+  },
   batchImageGuide: {
     title: 'Batch Image Generation',
     description: 'Submit multiple prompts in one job and download the generated images when complete'
@@ -16,7 +79,7 @@ export default {
     goToDashboard: 'Go to Dashboard',
     // User-focused value proposition
     heroSubtitle: 'One Key, All AI Models',
-    heroDescription: 'No need to manage multiple subscriptions. Access Claude, GPT, Gemini and more with a single API key',
+    heroDescription: 'Use Claude, GPT, Gemini and more without managing separate subscriptions.',
     tags: {
       subscriptionToApi: 'Subscription to API',
       stickySession: 'Session Persistence',
@@ -50,12 +113,12 @@ export default {
       subtitle: 'Three simple steps to stress-free AI access'
     },
     features: {
-      unifiedGateway: 'One-Click Access',
-      unifiedGatewayDesc: 'Get a single API key to call all connected AI models. No separate applications needed.',
-      multiAccount: 'Always Reliable',
-      multiAccountDesc: 'Smart routing across multiple upstream accounts with automatic failover. Say goodbye to errors.',
-      balanceQuota: 'Pay What You Use',
-      balanceQuotaDesc: 'Usage-based billing with quota limits. Full visibility into team consumption.'
+      unifiedGateway: 'One API key',
+      unifiedGatewayDesc: 'Use one key across supported models without signing up for each service.',
+      multiAccount: 'Auto failover',
+      multiAccountDesc: 'Requests are balanced across accounts and rerouted if one fails.',
+      balanceQuota: 'Pay as you go',
+      balanceQuotaDesc: 'Set quotas, track team usage and pay only for what you use.'
     },
     // Comparison section
     comparison: {
@@ -192,8 +255,8 @@ export default {
 
   // Setup Wizard
   setup: {
-    title: 'Sub2API Setup',
-    description: 'Configure your Sub2API instance',
+    title: 'velora Setup',
+    description: 'Configure your velora instance',
     database: {
       title: 'Database Configuration',
       description: 'Connect to your PostgreSQL database',

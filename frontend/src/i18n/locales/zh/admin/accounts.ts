@@ -1,5 +1,18 @@
 export default {
     accounts: {
+      workspace: {
+        "description": "管理上游账号、所属分组与授权状态。",
+        "all": "全部",
+        "healthy": "正常",
+        "attention": "需处理",
+        "paused": "已暂停",
+        "advancedFilters": "更多筛选",
+        "compactView": "简洁视图",
+        "detailedView": "详细视图",
+        "details": "详情",
+        "updatedAt": "最近更新",
+        "total": "共 {count} 个账号"
+},
       intelligenceScheduling: {
         "autoPauseLabel": "智力连续两次失败时暂停调度",
         "autoPauseHint": "默认关闭，智力测试和鹈鹕测试照常运行。开启后，连续两次智力测试明确未通过会暂停调度；网络错误不计入。暂停后需手动开启，关闭此选项也不会自动恢复调度。",

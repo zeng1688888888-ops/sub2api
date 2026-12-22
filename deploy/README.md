@@ -24,6 +24,9 @@ This directory contains files for deploying Sub2API on Linux servers and Apple-s
 | `install.sh` | One-click binary installation script |
 | `install-datamanagementd.sh` | datamanagementd 一键安装脚本 |
 | `sub2api.service` | Systemd service unit file |
+| `docker-compose.reauth-worker.yml` | Optional configured-login-service Worker overlay; see [OpenAI automatic login](../docs/openai-auto-login.md) |
+| `sub2api-openai-reauth-worker.service` | Independent Python Worker for password/TOTP re-login tasks |
+| `reauth-worker.env.example` | Worker environment template; the API must use the same internal token |
 | `sub2api-datamanagementd.service` | datamanagementd systemd service unit file |
 | `DATAMANAGEMENTD_CN.md` | datamanagementd 部署与联动说明（中文） |
 | `config.example.yaml` | Example configuration file |

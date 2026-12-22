@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { balanceMasked, selectSkin } from '@/composables/appearance'
 import RedeemView from '../RedeemView.vue'
 
-const { redeem, getHistory, refreshUser, fetchActiveSubscriptions, showError, showWarning, showSuccess } = vi.hoisted(() => ({
+const { redeem, getHistory, getPublicSettings, refreshUser, fetchActiveSubscriptions, showError, showWarning, showSuccess } = vi.hoisted(() => ({
   redeem: vi.fn(),
   getHistory: vi.fn(),
+  getPublicSettings: vi.fn().mockResolvedValue({}),
   refreshUser: vi.fn(),
   fetchActiveSubscriptions: vi.fn(),
   showError: vi.fn(),
@@ -14,7 +16,7 @@ const { redeem, getHistory, refreshUser, fetchActiveSubscriptions, showError, sh
 
 vi.mock('@/api', () => ({
   redeemAPI: { redeem, getHistory },
-  authAPI: { getPublicSettings: vi.fn().mockResolvedValue({}) },
+  authAPI: { getPublicSettings },
 }))
 vi.mock('@/stores/auth', () => ({
   useAuthStore: () => ({ user: { balance: 10, concurrency: 2 }, refreshUser }),
@@ -30,11 +32,17 @@ vi.mock('vue-i18n', async () => {
   return { ...actual, useI18n: () => ({ t: (key: string) => key }) }
 })
 
-async function submitCode() {
+async function mountPage() {
   const wrapper = mount(RedeemView, {
-    global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, Icon: true } },
+    attachTo: document.body,
+    global: { stubs: { AppLayout: { template: '<div><slot name="heading"/><slot /></div>' }, Icon: true } },
   })
   await flushPromises()
+  return wrapper
+}
+
+async function submitCode() {
+  const wrapper = await mountPage()
   await wrapper.get('input#code').setValue(' REDEEM-CODE ')
   await wrapper.get('form').trigger('submit')
   await flushPromises()
@@ -52,7 +60,129 @@ describe('RedeemView refresh after redemption', () => {
   })
 
   afterEach(() => {
+    balanceMasked.value = false
+    selectSkin('bolt')
     vi.restoreAllMocks()
+  })
+
+  it('opens all original rules with site contact, and clears a draft without submitting it', async () => {
+    getPublicSettings.mockResolvedValueOnce({ contact_info: 'Support desk' })
+    const wrapper = await mountPage()
+    const toggle = wrapper.get('button[aria-controls="redeem-rules"]')
+    const rules = wrapper.get('#redeem-rules')
+    expect(rules.isVisible()).toBe(false)
+    await toggle.trigger('click')
+    expect(rules.isVisible()).toBe(true)
+    expect(rules.findAll('li')).toHaveLength(4)
+    expect(rules.text()).toContain('Support desk')
+    expect(wrapper.get('.redeem-contact p').text()).toBe('Support desk')
+    expect(wrapper.find('.redeem-contact a').exists()).toBe(false)
+    await toggle.trigger('keydown', { key: 'Escape' })
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+
+    const input = wrapper.get<HTMLInputElement>('#code')
+    expect(input.element.value).toBe('')
+    expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
+    await input.setValue('Do-Not-Redeem')
+    await wrapper.get('button[aria-label="redeem.clearCode"]').trigger('click')
+    expect(input.element.value).toBe('')
+    expect(redeem).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('uses the site contacts for the Bolt support bar as well as the original instructions', async () => {
+    const contact = 'QQ:123456789   QQ群：987654321'
+    getPublicSettings.mockResolvedValueOnce({ contact_info: contact })
+    const wrapper = await mountPage()
+    const bar = wrapper.get('.redeem-ticket + .redeem-contact')
+    expect(wrapper.find('.redeem-contact + .bolt-activity').exists()).toBe(true)
+    const links = bar.findAll('a')
+    expect(links).toHaveLength(2)
+    expect(links[0].text()).toContain('123456789')
+    expect(links[0].attributes('href')).toBe('tencent://message/?uin=123456789&Site=&Menu=yes')
+    expect(links[1].text()).toContain('987654321')
+    expect(links[1].attributes('href')).toContain('uin=987654321&card_type=group')
+    expect(wrapper.get('#redeem-rules').text()).toContain(contact)
+    for (const theme of ['drift', 'classic', 'bolt'] as const) {
+      selectSkin(theme)
+      await flushPromises()
+      expect(wrapper.find('.redeem-contact').exists()).toBe(theme === 'bolt')
+      expect(wrapper.get('#redeem-rules').text()).toContain(contact)
+    }
+    expect(getPublicSettings).toHaveBeenCalledOnce()
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['QQ：10101010', '10101010'],
+    ['QQ群: 20202020', '20202020'],
+  ])('only shows the configured contact for %s', async (contact, number) => {
+    getPublicSettings.mockResolvedValueOnce({ contact_info: contact })
+    const wrapper = await mountPage()
+    const links = wrapper.findAll('.redeem-contact a')
+    expect(links).toHaveLength(1)
+    expect(links[0].attributes('href')).toContain('uin=' + number)
+    wrapper.unmount()
+  })
+
+  it('does not show a placeholder contact or an empty bar when no contact is set', async () => {
+    getPublicSettings.mockResolvedValueOnce({ contact_info: '  ' })
+    const wrapper = await mountPage()
+    expect(wrapper.find('.redeem-contact').exists()).toBe(false)
+    expect(wrapper.find('.redeem-ticket + .bolt-activity').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('keeps the draft and masks history codes across themes without requesting another page', async () => {
+    getHistory.mockResolvedValueOnce({ total: 2, items: [
+      { id: 1, type: 'admin_balance', code: 'ADMIN-PRIVATE', value: -2, notes: 'Adjustment note' },
+      { id: 2, type: 'subscription', code: 'FIRST-8-PRIVATE', value: 30, validity_days: 30, group: { name: 'Pro group' } },
+    ] })
+    const wrapper = await mountPage()
+    await wrapper.get('#code').setValue('Keep-MixedCase')
+    for (const theme of ['bolt', 'drift', 'classic', 'bolt'] as const) {
+      selectSkin(theme)
+      await flushPromises()
+      expect(wrapper.find('.redeem-ticket').exists()).toBe(theme === 'bolt')
+      expect(wrapper.get<HTMLInputElement>('#code').element.value).toBe('Keep-MixedCase')
+      expect(wrapper.text()).toContain('FIRST-8-...')
+      expect(wrapper.text()).not.toContain('PRIVATE')
+      expect(wrapper.text()).toContain('redeem.adminAdjustment')
+      expect(wrapper.text()).toContain('Adjustment note')
+      expect(wrapper.text()).toContain('Pro group')
+    }
+    expect(getHistory).toHaveBeenCalledOnce()
+    expect(getPublicSettings).toHaveBeenCalledOnce()
+    expect(redeem).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('locks the form and paging during submission and keeps the next redemption available', async () => {
+    let resolveRedeem!: (value: unknown) => void
+    redeem.mockImplementationOnce(() => new Promise(resolve => { resolveRedeem = resolve }))
+    getHistory.mockResolvedValue({ items: [], total: 40 })
+    const wrapper = await mountPage()
+    await wrapper.get('#code').setValue(' Mixed-Case ')
+    await wrapper.get('form').trigger('submit')
+    expect(redeem).toHaveBeenCalledWith('Mixed-Case')
+    for (const selector of ['#code', '.clear-code', 'button[type="submit"]', 'select', '.page-controls button:last-child']) {
+      expect(wrapper.get(selector).attributes('disabled')).toBeDefined()
+    }
+    resolveRedeem({ type: 'balance', value: 20, new_balance: 30, message: 'Code applied' })
+    await flushPromises()
+    const submit = wrapper.get('button[type="submit"]')
+    expect(submit.text()).toContain('redeem.redeemSuccess')
+    expect(wrapper.text()).toContain('$30.00')
+    await wrapper.get('[aria-label="velora.hide"]').trigger('click')
+    expect(balanceMasked.value).toBe(true)
+    expect(wrapper.text()).not.toContain('$30.00')
+    expect(wrapper.text()).not.toContain('$10.00')
+    await wrapper.get('#code').setValue('Next-Code')
+    expect(submit.text()).toContain('redeem.redeemNow')
+    expect(submit.attributes('disabled')).toBeUndefined()
+    expect(wrapper.text()).toContain('Code applied')
+    expect(redeem).toHaveBeenCalledOnce()
+    wrapper.unmount()
   })
 
   it.each(['balance', 'concurrency', 'subscription'])(

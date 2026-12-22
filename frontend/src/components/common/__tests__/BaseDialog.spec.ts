@@ -13,6 +13,24 @@ describe('BaseDialog', () => {
     document.body.classList.remove('modal-open')
   })
 
+  it('keeps the dialog open when a nested control handles Escape', async () => {
+    const wrapper = mount(BaseDialog, {
+      attachTo: document.body,
+      props: { show: true, title: 'Edit' },
+      slots: { title: '<span>Edit key</span>', default: '<input @keydown.esc.prevent />' },
+      global: { stubs: { Icon: true } }
+    })
+    await nextTick()
+    const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!
+    expect(dialog.querySelector('h3')?.textContent).toBe('Edit key')
+    expect(dialog.getAttribute('aria-labelledby')).toBe(dialog.querySelector('h3')?.id)
+    dialog.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    expect(wrapper.emitted('close')).toBeUndefined()
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    expect(wrapper.emitted('close')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
   it('resets body scroll position when reopened', async () => {
     const wrapper = mount(BaseDialog, {
       attachTo: document.body,

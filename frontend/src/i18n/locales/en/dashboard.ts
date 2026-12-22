@@ -12,6 +12,21 @@ export default {
     performance: 'Performance',
     avgResponse: 'Avg Response',
     averageTime: 'Average time',
+    analysis: 'Usage analysis',
+    dailyAverage: 'Avg. {value} / day',
+    requestUnit: 'request | requests',
+    modelUnit: 'model | models',
+    share: 'Share',
+    requestCount: 'Requests',
+    actualCost: 'Actual cost',
+    chartType: 'Chart type',
+    lineChart: 'Line chart',
+    barChart: 'Bar chart',
+    time: 'Time',
+    logs: 'Usage',
+    logsHint: 'View API calls',
+    redeemHint: 'Add to balance',
+    availableBalance: 'Available balance',
     timeRange: 'Time Range',
     granularity: 'Granularity',
     day: 'Day',
@@ -67,6 +82,11 @@ export default {
   // API Keys
   keys: {
     title: 'API Keys',
+    listTitle: 'Key list',
+    filterPlaceholder: 'Search by name or key',
+    sortBy: 'Sort by',
+    sortAscending: 'Sort ascending',
+    sortDescending: 'Sort descending',
     description: 'Manage your API keys and access tokens',
     searchPlaceholder: 'Search name or key...',
     endpoints: {
@@ -83,6 +103,15 @@ export default {
     columnAlwaysVisible: 'This column is always visible',
     createKey: 'Create API Key',
     editKey: 'Edit API Key',
+    editor: {
+      save: 'Save changes',
+      quotaHint: 'Blank or 0 for no limit',
+      amount: 'Enter amount',
+      customHint: 'Auto-generated when off',
+      ipHint: 'Allow or block IP addresses',
+      rateHint: 'Limit spending by time window',
+      expiryHint: 'Choose when this key expires'
+    },
     bulkEdit: {
       title: 'Bulk Edit',
       selectedCount: '{count} keys selected',
@@ -203,13 +232,13 @@ export default {
       },
       grok: {
         description:
-          'Configure Grok CLI, Claude Code, Codex, or OpenCode to send requests through your Sub2API Grok group. Text models use Responses; image/video use Imagine model IDs on media endpoints.',
-        claudeDescription: 'Configure Claude Code to send Messages API traffic through your Sub2API Grok group.',
-        codexDescription: 'Configure Codex to send Responses API traffic through your Sub2API Grok group.',
+          'Configure Grok CLI, Claude Code, Codex, or OpenCode to send requests through your velora Grok group. Text models use Responses; image/video use Imagine model IDs on media endpoints.',
+        claudeDescription: 'Configure Claude Code to send Messages API traffic through your velora Grok group.',
+        codexDescription: 'Configure Codex to send Responses API traffic through your velora Grok group.',
         configTomlHint:
           'Official path: ~/.grok/config.toml (or $GROK_HOME). Fill [endpoints] (models_base_url / models_list_url / xai_api_base_url / cli_chat_proxy_base_url), [auth] preferred_method=api_key, [models], [session], and [features] image/video overrides. Prefer env_key over api_key; every text model needs api_backend=responses. Back up before merge, then run grok inspect.',
         codexConfigTomlHint:
-          'Official Codex: wire_api = "responses" only; prefer env_key over experimental_bearer_token; supports_websockets = false for non-OpenAI gateways (Sub2API can still accept client WS and bridge to HTTP/SSE). Back up ~/.codex/config.toml before merge.',
+          'Official Codex: wire_api = "responses" only; prefer env_key over experimental_bearer_token; supports_websockets = false for non-OpenAI gateways (velora can still accept client WS and bridge to HTTP/SSE). Back up ~/.codex/config.toml before merge.',
         note:
           'Export GROK_MODELS_BASE_URL and XAI_API_KEY, save the full config.toml (endpoints/auth/models/session/features) as ~/.grok/config.toml, run grok inspect, then /model grok-4.5 (or grok-build-0.1 for coding).',
         noteWindows:
@@ -329,6 +358,7 @@ export default {
     status: {
       active: 'Active',
       inactive: 'Inactive',
+      disabled: 'Disabled',
       quota_exhausted: 'Quota Exhausted',
       expired: 'Expired',
     },
@@ -337,6 +367,22 @@ export default {
   // Usage
   usage: {
     title: 'Usage Records',
+    history: {
+      distribution: 'Usage breakdown',
+      details: 'Request details',
+      hourly: '{count} / hour',
+      daily: '{count} / day',
+      saved: 'Saved {percent}%',
+      spent: 'Actual spend',
+      pageP95: 'Page P95',
+      pageHint: '95th percentile of valid durations on this page. Bars follow the current table order.',
+      hitRate: 'Hit rate',
+      cacheWrite: 'Cache write',
+      time: 'Time',
+      type: 'Request type',
+      allKeys: 'All API keys',
+      toggleRow: 'Show or hide request details for {model}',
+    },
     description: 'View and analyze your API usage history',
     costDetails: 'Cost Breakdown',
     tokenDetails: 'Token Breakdown',
@@ -576,6 +622,30 @@ export default {
 
   // Channel Status (user-facing read-only view)
   channelStatus: {
+    fleet: {
+      all: 'All channels',
+      ok: 'Operational',
+      slow: 'Degraded',
+      down: 'Outage',
+      fault: 'Outage',
+      pending: 'Pending',
+      filter: 'Filter channels by primary model status',
+      channels: 'Channels',
+      search: 'Search channels or models',
+      layout: 'View mode',
+      cards: 'Card view',
+      list: 'Compact list',
+      identity: 'Channel / Primary model',
+      history: 'Last {n} checks',
+      details: 'Model details',
+      latest: 'Latest latency',
+      average: '7d avg latency',
+      noMatch: 'No matching channels',
+      reset: 'Clear filters',
+      page: '{count} channels · Page {page} of {total}',
+      previous: 'Previous page',
+      next: 'Next page'
+    },
     title: 'Channel Status',
     description: 'Inspect channel availability, latency and recent status',
     searchPlaceholder: 'Search channels...',
@@ -773,6 +843,25 @@ export default {
 
   // Redeem
   redeem: {
+    supportTitle: 'Need help redeeming?',
+    qqSupport: 'QQ support',
+    center: 'Redeem',
+    instructions: 'How it works',
+    concurrencyLimit: 'Concurrency',
+    caseSensitive: 'Case-sensitive',
+    redeemNow: 'Redeem now',
+    instantHint: 'Each code works once and takes effect immediately.',
+    clearCode: 'Clear redeem code',
+    activityType: 'Activity type',
+    codeOrNotes: 'Code / Notes',
+    change: 'Change',
+    activityTime: 'Time',
+    pageSize: '{count} / page',
+    balanceRedeemed: 'Balance credit',
+    concurrencyRedeemed: 'Concurrency credit',
+    subscriptionRedeemed: 'Subscription',
+    balanceAdjusted: 'Balance adjustment',
+    concurrencyAdjusted: 'Concurrency adjustment',
     title: 'Redeem Code',
     description: 'Enter your redeem code to add balance or increase concurrency',
     currentBalance: 'Current Balance',
@@ -1059,6 +1148,7 @@ export default {
     thisMonth: 'This Month',
     lastMonth: 'Last Month',
     last24Hours: 'Last 24 Hours',
+    sinceYesterday: 'Since yesterday',
     last7Days: 'Last 7 Days',
     last14Days: 'Last 14 Days',
     last30Days: 'Last 30 Days',

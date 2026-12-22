@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 216 94" fill="none">
+  <defs>
+    <linearGradient id="stub" x1=".2" x2=".7" y2="1">
+      <stop stop-color="#e8dfff"/><stop offset=".56" stop-color="#b99afc"/><stop offset="1" stop-color="#8b5de0"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" x2="1" y2=".75">
+      <stop stop-color="#f5f2ff"/><stop offset=".36" stop-color="#fff"/><stop offset="1" stop-color="#e4dcfd"/>
+    </linearGradient>
+    <linearGradient id="badge" x2=".45" y2="1">
+      <stop stop-color="#f4ffae"/><stop offset=".55" stop-color="#daff45"/><stop offset="1" stop-color="#b6e715"/>
+    </linearGradient>
+    <radialGradient id="shadow"><stop stop-color="#5b31ab" stop-opacity=".25"/><stop offset="1" stop-color="#9977ec" stop-opacity="0"/></radialGradient>
+    <path id="ticket" d="M8 0H77Q84 0 84 7V17a6 6 0 0 0 0 12V39Q84 46 77 46H7Q0 46 0 39V29a6 6 0 0 0 0-12V7Q0 0 8 0Z"/>
+    <path id="star" d="M0-9Q1-1 9 0 1 1 0 9-1 1-9 0-1-1 0-9Z"/>
+  </defs>
+  <ellipse cx="109" cy="83" rx="67" ry="8" fill="url(#shadow)"/>
+  <path d="M12 54c12 16 43 10 74 0s91-38 115-23" stroke="#b79aec" stroke-dasharray="3 4" stroke-linecap="round"/>
+  <g transform="translate(74 8) rotate(12 42 23)">
+    <use href="#ticket" y="2" fill="#7558b0"/>
+    <use href="#ticket" fill="url(#stub)" stroke="#9275d2" stroke-width="1.4"/>
+    <path d="M6 12V8Q6 5 10 5H71" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".75"/>
+    <path d="M66 1v43" stroke="#9071cb" stroke-width="1.7" stroke-dasharray="3 3"/>
+  </g>
+  <g transform="translate(62 28) rotate(-12 42 23)">
+    <use href="#ticket" y="3" fill="#9270dc" stroke="#6c49b5" stroke-width="1.5"/>
+    <use href="#ticket" fill="url(#paper)" stroke="#7960b7" stroke-width="1.6"/>
+    <path d="M61 0v46" stroke="#9677d0" stroke-dasharray="3 3" stroke-width="1.6"/>
+    <path d="M68 10h8m-8 4h8m-8 7h8m-8 3h8m-8 6h8m-8 4h8m-8 3h8" stroke="#9277c7" stroke-width="1.3"/>
+    <path d="M68 17h8m-8 10h8" stroke="#7961aa" stroke-width="2.5"/>
+    <circle cx="31" cy="23" r="16.5" fill="url(#badge)" stroke="#493a68" stroke-width="1.4"/>
+    <g transform="translate(19.8 11) scale(.56)">
+      <path fill="#28213a" d="M11 18C-2-3 10-6 17 6l4 9q2-16 9-15c8 1 3 13 0 18q8 4 7 12-1 10-17 10T3 29q0-7 8-11Z"/>
+      <path fill="#d9ff43" d="M6 22h28q0 11-9 8l-5-4q-6 7-11 2Z"/>
+      <path d="m12 24-3 2m7-2-4 4m16-4-4 4" stroke="#28213a" stroke-width="1.6"/>
+    </g>
+    <path d="M10 7h7m31 32h5" stroke="#ac91e6" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g stroke-linecap="round">
+    <path d="m45 22 6 6m-2-15 7 11m-18 6 11 3" stroke="#9370dc" stroke-width="2.3"/>
+    <path d="M158 61c16-17 27-1 15 0-7 1-5-12 15-15" stroke="#b493f1" stroke-width="1.6"/>
+  </g>
+  <use href="#star" x="171" y="24" fill="url(#badge)" stroke="#604e90" stroke-linejoin="round" stroke-width="1.5"/>
+  <use href="#star" x="43" y="54" fill="#a47aec"/>
+  <use href="#star" transform="translate(150 72) scale(.63)" fill="#9d78ec"/>
+  <circle cx="28" cy="46" r="2" fill="#ceb0ff"/><circle cx="187" cy="61" r="2.4" fill="#b394f3"/>
+</svg>

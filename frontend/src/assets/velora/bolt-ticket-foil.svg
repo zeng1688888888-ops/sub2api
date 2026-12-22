@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 570 326" preserveAspectRatio="none" fill="none">
+  <defs>
+    <linearGradient id="thread" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#645ebf" stop-opacity="0"/>
+      <stop offset=".25" stop-color="#ac95ff" stop-opacity=".4"/>
+      <stop offset=".39" stop-color="#effaff"/>
+      <stop offset=".5" stop-color="#8361ff"/>
+      <stop offset=".7" stop-color="#fdf3ff"/>
+      <stop offset=".88" stop-color="#b083fa"/>
+      <stop offset="1" stop-color="#e2ffff" stop-opacity=".15"/>
+    </linearGradient>
+    <linearGradient id="foil" x1="0" y1="1" x2="1" y2=".3">
+      <stop stop-color="#7965b6" stop-opacity="0"/>
+      <stop offset=".34" stop-color="#8665f0" stop-opacity=".28"/>
+      <stop offset=".51" stop-color="#baa7ff" stop-opacity=".7"/>
+      <stop offset=".61" stop-color="#e7dcff" stop-opacity=".12"/>
+      <stop offset=".9" stop-color="#c88aff" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#421485" stop-opacity=".2"/>
+    </linearGradient>
+    <path id="ray" d="M-80 381C80 340 201 358 317 204S468 -23 647 11"/>
+    <g id="band" stroke="url(#thread)" stroke-width=".65">
+      <use href="#ray"/><use href="#ray" y="4"/><use href="#ray" y="8"/><use href="#ray" y="12"/>
+    </g>
+  </defs>
+  <path d="M-80 385C80 336 197 363 317 204S468 -23 647 11V102C469 54 379 283 246 312S39 352-80 385" fill="url(#foil)" opacity=".65"/>
+  <use href="#band" opacity=".72"/>
+  <use href="#band" y="16" opacity=".48"/>
+  <use href="#band" y="32" opacity=".33"/>
+  <use href="#band" y="48" opacity=".18"/>
+  <use href="#band" y="64" opacity=".09"/>
+  <path d="M-24 308C220 362 212 250 296 160S495 -22 647 3" stroke="url(#thread)" opacity=".62"/>
+  <path d="M-70 263C95 357 205 337 291 200S453 11 631 -15" stroke="url(#thread)" opacity=".35"/>
+</svg>

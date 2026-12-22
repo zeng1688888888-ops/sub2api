@@ -1,0 +1,876 @@
+/* Application surfaces shared by the public, account and administrative routes. */
+/* Classic inherits the original Tailwind controls, cards and navigation from style.css. */
+:root[data-skin='classic'] {
+  --primary-50: 240 253 250;
+  --primary-100: 204 251 241;
+  --primary-200: 153 246 228;
+  --primary-300: 94 234 212;
+  --primary-400: 45 212 191;
+  --primary-500: 20 184 166;
+  --primary-600: 13 148 136;
+  --primary-700: 15 118 110;
+  --primary-800: 17 94 89;
+  --primary-900: 19 78 74;
+  --primary-950: 4 47 46;
+  --v-ink: #111827;
+  --v-paper: #f9fafb;
+  --v-panel: #fff;
+  --v-line: #e5e7eb;
+  --v-focus: #0f766e;
+  --v-brand: #0d9488;
+  --v-label: #fff;
+  --v-pop: #5eead4;
+  --v-soft: #ccfbf1;
+  --v-radius: 12px;
+  --v-edge: 1px;
+  --v-shadow: 0 1px 3px #0f172a0d;
+}
+:root.dark[data-skin='classic'] {
+  --v-ink: #f1f5f9;
+  --v-paper: #020617;
+  --v-panel: #0f172a;
+  --v-line: #334155;
+  --v-focus: #5eead4;
+  --v-soft: #134e4a;
+}
+.classic-grid {
+  background-image:
+    linear-gradient(#14b8a608 1px, transparent 1px),
+    linear-gradient(90deg, #14b8a608 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+:root:is([data-skin='bolt'], [data-skin='drift']) {
+  --primary-50: 247 243 255;
+  --primary-100: 238 229 255;
+  --primary-200: 222 204 255;
+  --primary-300: 197 164 255;
+  --primary-400: 178 138 249;
+  --primary-500: 137 84 220;
+  --primary-600: 115 61 198;
+  --primary-700: 96 46 174;
+  --primary-800: 80 42 138;
+  --primary-900: 64 36 105;
+  --primary-950: 42 21 71;
+  --v-ink: #19191d;
+  --v-paper: #faf9f3;
+  --v-panel: #fff;
+  --v-line: #252328;
+  --v-focus: #7641cc;
+  --v-pop: #d6ff36;
+  --v-soft: #e8ddff;
+  --v-radius: 12px;
+  --v-edge: 1.5px;
+  --v-shadow: 2px 3px 0 var(--v-line);
+  --v-brand: #19191d;
+  --v-label: #fff;
+  --mono: 'Cascadia Mono', Consolas, monospace;
+}
+:root[data-skin='drift'] {
+  --primary-50: 246 245 255;
+  --primary-100: 237 233 255;
+  --primary-200: 219 212 255;
+  --primary-300: 191 176 255;
+  --primary-400: 162 139 238;
+  --primary-500: 130 103 229;
+  --primary-600: 104 76 198;
+  --primary-700: 84 59 169;
+  --primary-800: 71 51 138;
+  --primary-900: 57 43 105;
+  --primary-950: 35 26 67;
+  --v-ink: #362856;
+  --v-paper: #f4f3fc;
+  --v-panel: #fff;
+  --v-line: #cec8eb;
+  --v-focus: #7352cf;
+  --v-pop: #ffdc70;
+  --v-soft: #e9e4ff;
+  --v-radius: 7px;
+  --v-edge: 1px;
+  --v-shadow: 0 3px 0 #3420570d;
+  --v-brand: #7457cd;
+}
+:root.dark[data-skin='bolt'] {
+  --v-paper: #1c1b21;
+  --v-panel: #29272f;
+  --v-ink: #fffcf3;
+  --v-line: #69646c;
+  --v-soft: #403252;
+  --v-shadow: 2px 3px #100e15;
+  --v-focus: #c6a4ff;
+  --v-brand: #d6ff36;
+  --v-label: #17161b;
+}
+:root.dark[data-skin='drift'] {
+  --v-paper: #19172f;
+  --v-panel: #25223f;
+  --v-ink: #f4edff;
+  --v-line: #534c88;
+  --v-soft: #403764;
+  --v-shadow: 0 3px #120f24;
+  --v-focus: #bba7ff;
+  --v-brand: #ac94ff;
+  --v-label: #211837;
+}
+:is([data-skin='bolt'], [data-skin='drift']) body,
+:is([data-skin='bolt'], [data-skin='drift']) .app-shell {
+  background: var(--v-paper);
+  color: var(--v-ink);
+}
+:is([data-skin='bolt'], [data-skin='drift']) :is(.card, .modal-content) {
+  background: var(--v-panel);
+  border: var(--v-edge) solid var(--v-line);
+  border-radius: var(--v-radius);
+  box-shadow: var(--v-shadow);
+}
+:is([data-skin='bolt'], [data-skin='drift']) :is(.btn-primary, .btn-secondary) {
+  border-radius: calc(var(--v-radius) * 0.8);
+  font-weight: 650;
+  border: var(--v-edge) solid var(--v-line);
+  box-shadow: var(--v-shadow);
+  transition:
+    transform 0.16s,
+    box-shadow 0.16s;
+}
+:is([data-skin='bolt'], [data-skin='drift']) .btn-primary {
+  background: var(--v-brand);
+  color: var(--v-label);
+  border-color: var(--v-brand);
+}
+:is([data-skin='bolt'], [data-skin='drift']) .btn-secondary {
+  background: var(--v-panel);
+  color: var(--v-ink);
+}
+:is([data-skin='bolt'], [data-skin='drift']) :is(.btn-primary, .btn-secondary):hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+:is([data-skin='bolt'], [data-skin='drift']) :is(.btn-primary, .btn-secondary):active:not(:disabled) {
+  transform: translate(1px, 2px);
+  box-shadow: none;
+}
+:is([data-skin='bolt'], [data-skin='drift']) .input {
+  border-radius: calc(var(--v-radius) * 0.8);
+}
+:is([data-skin='bolt'], [data-skin='drift']) .input:focus {
+  border-color: var(--v-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--v-focus) 16%, transparent);
+}
+:is([data-skin='bolt'], [data-skin='drift']) .velora-wordmark {
+  color: var(--v-ink);
+  font-size: 1.6rem;
+  font-weight: 950;
+  letter-spacing: -0.065em;
+  font-style: italic;
+  line-height: 1.2;
+}
+[data-skin='drift'] .velora-wordmark {
+  font-family: var(--mono);
+  font-weight: 800;
+  font-style: normal;
+}
+:is([data-skin='bolt'], [data-skin='drift']) .sidebar-logo,
+:is([data-skin='bolt'], [data-skin='drift']) .brand-icon {
+  background: var(--v-pop);
+  box-shadow: none;
+  border: var(--v-edge) solid var(--v-ink);
+  border-radius: var(--v-radius);
+  padding: 3px;
+}
+:is([data-skin='bolt'], [data-skin='drift']) .sidebar,
+:is([data-skin='bolt'], [data-skin='drift']) .app-header {
+  background: var(--v-panel);
+  border-color: var(--v-line);
+  box-shadow: none;
+}
+:is([data-skin='bolt'], [data-skin='drift']) .sidebar-link {
+  border-radius: var(--v-radius);
+  color: var(--v-ink);
+}
+:is([data-skin='bolt'], [data-skin='drift']) .sidebar-link:hover {
+  background: var(--v-soft);
+  color: var(--v-ink);
+}
+:is([data-skin='bolt'], [data-skin='drift']) .sidebar-link-active {
+  background: var(--v-soft);
+  color: var(--v-focus);
+  box-shadow: inset 0 -2px color-mix(in srgb, var(--v-focus) 33%, transparent);
+  font-weight: 700;
+}
+[data-skin='bolt'] .sidebar-link-active {
+  background: var(--v-pop);
+  color: #1a181d;
+  box-shadow: inset 0 0 0 1.5px #19181c;
+}
+.velora-auth {
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 4% 10%, #bd95ff7a, transparent 36%),
+    radial-gradient(circle at 92% 85%, #d6ff368a, transparent 36%), var(--v-paper);
+}
+.velora-auth:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.12;
+  z-index: -1;
+  background: radial-gradient(var(--v-ink) 1px, transparent 1.6px) 0 0/12px 12px;
+}
+[data-skin='drift'] .velora-auth:before {
+  background: url('../assets/velora/dayMini.webp') center/cover;
+  opacity: 0.43;
+  image-rendering: pixelated;
+}
+.dark[data-skin='drift'] .velora-auth:before {
+  background-image: url('../assets/velora/nightMini.webp');
+}
+.velora-auth > .relative {
+  border-radius: var(--v-radius);
+}
+[data-skin='drift'] .velora-auth > .relative {
+  background: color-mix(in srgb, var(--v-paper) 94%, transparent);
+  padding: 1.2rem;
+  box-shadow: 0 12px 48px #19133520;
+}
+.velora-auth .brand-icon {
+  padding: 7px;
+  box-shadow: var(--v-shadow);
+  transform: rotate(-5deg);
+}
+/* Keep the brand and actions pinned. Only the middle track scrolls for long custom menus. */
+.top-nav .app-content { margin-left: 0; }
+.top-nav .app-header {
+  border-bottom: 1px solid color-mix(in srgb, var(--v-ink) 21%, transparent);
+  box-shadow: 0 3px 10px #19181c06;
+}
+.top-nav .app-header > div {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  grid-template-rows: minmax(66px, auto);
+  height: auto;
+  padding-inline: clamp(16px, 5vw - 36px, 3vw);
+  column-gap: clamp(12px, 3vw - 23px, 32px);
+}
+.top-nav .sidebar { display: contents; }
+.top-nav .sidebar-header {
+  grid-area: 1 / 1;
+  max-width: clamp(164px, 16vw, 230px);
+  min-width: 0;
+  height: auto;
+  border: 0;
+  padding: 0;
+  gap: 10px;
+}
+.top-nav .sidebar-logo {
+  flex: none;
+  transform: rotate(-5deg);
+  box-shadow: 1px 2px #19181c;
+  border-color: #19181c;
+}
+.top-nav .bolt-rail {
+  grid-area: 1 / 2;
+  position: relative;
+  margin-left: clamp(8px, 1vw, 18px);
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.top-nav .bolt-rail::before {
+  content: '';
+  position: absolute;
+  left: clamp(-18px, -1vw, -8px);
+  height: 21px;
+  border-left: 1px solid color-mix(in srgb, var(--v-ink) 18%, transparent);
+}
+.top-nav .sidebar-nav {
+  min-width: 0;
+  padding: 0;
+  overflow: auto hidden;
+  overscroll-behavior-inline: contain;
+  scroll-padding-inline: 22px;
+}
+.top-nav .sidebar-nav.fade-left { --rail-start: 22px; }
+.top-nav .sidebar-nav.fade-right { --rail-end: 22px; }
+.top-nav .sidebar-nav:is(.fade-left, .fade-right) {
+  mask-image: linear-gradient(to right, transparent, black var(--rail-start, 0px), black calc(100% - var(--rail-end, 0px)), transparent);
+}
+.top-nav .sidebar-section {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  gap: clamp(3px, 1.25vw - 12px, 12px);
+  margin: 0;
+  padding: 7px 2px 8px;
+}
+.top-nav .sidebar-section > .sidebar-link {
+  flex: none;
+  margin: 0;
+  padding: 0 clamp(6px, 1.55vw - 10px, 18px);
+  height: 34px;
+  gap: 6px;
+  font-size: clamp(14px, 1vw, 16px);
+  font-weight: 600;
+  border-radius: 9px;
+  white-space: nowrap;
+  transition: background-color .16s, color .16s, box-shadow .16s;
+}
+.top-nav .sidebar-link .sidebar-label { max-width: none; }
+.top-nav .sidebar-section > .sidebar-link-active {
+  font-weight: 750;
+  box-shadow: inset 0 0 0 1.5px #19181c, 1px 2px #19181c;
+}
+.top-nav .sidebar-section > .sidebar-link:focus-visible {
+  outline: 2px solid var(--v-focus);
+  outline-offset: 1px;
+}
+.top-nav .sidebar-section > .sidebar-link:not([data-custom]) > svg { display: none; }
+.top-nav .sidebar-link:not([data-custom]) + [data-custom] {
+  margin-left: 8px;
+  position: relative;
+  overflow: visible;
+}
+.top-nav .sidebar-link:not([data-custom]) + [data-custom]::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  height: 15px;
+  border-left: 1px solid color-mix(in srgb, var(--v-ink) 22%, transparent);
+}
+.top-nav .rail-controls {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  padding-left: 10px;
+}
+.top-nav .rail-controls button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid color-mix(in srgb, var(--v-ink) 16%, transparent);
+  border-radius: 9px;
+  background: var(--v-paper);
+}
+.top-nav .rail-controls button:hover:not(:disabled) { background: var(--v-soft); }
+.top-nav .rail-controls button:disabled { opacity: .38; }
+@media (prefers-reduced-motion: no-preference) {
+  .top-nav .sidebar-nav { scroll-behavior: smooth; }
+}
+@media (max-width: 1200px) {
+  .top-nav .sidebar-section { gap: 3px; }
+  .top-nav .sidebar-section > .sidebar-link { padding-inline: clamp(6px, 4vw - 35px, 10px); }
+}
+.dark :is(.pixel-shell, .top-nav) .sidebar-svg-icon { background: #faf9ff; color: #322956; border-radius: 4px; }
+.dark :is(.pixel-shell, .top-nav) .sidebar-link .sidebar-svg-icon svg { padding: 1px; }
+.top-nav .page-intro {
+  padding: 20px 3vw 0;
+}
+.top-nav .header-actions {
+  grid-area: 1 / 3;
+  gap: clamp(5px, 1.9vw - 19px, 15px);
+}
+.top-nav .header-actions > .btn-primary {
+  height: 37px;
+  padding: 0 13px;
+  margin-right: 4px;
+  font-size: 13px;
+}
+.top-nav .header-balance {
+  display: grid;
+  grid-template-columns: auto auto;
+  row-gap: 1px;
+  white-space: nowrap;
+}
+.top-nav .header-balance > span {
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.top-nav .header-frozen {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  grid-column: 1 / -1;
+  justify-self: center;
+  padding-block: 0;
+}
+.app-header .header-title p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app-header .header-actions {
+  flex: none;
+}
+.app-header .header-identity {
+  max-width: min(8vw, 130px);
+}
+@media (min-width: 1024px) {
+  [data-skin='drift'] .side-nav-open > .sidebar {
+    width: 215px;
+  }
+  [data-skin='drift'] .side-nav-open > .app-content {
+    margin-left: 215px;
+  }
+  :where([data-skin='bolt'], [data-skin='drift']) .app-shell .app-content > main {
+    padding: 1.35rem 2vw 2rem;
+  }
+  .top-nav .app-content > main {
+    padding: clamp(18px, 1.6vw, 30px) 3vw 2rem;
+  }
+}
+@media (max-width: 1540px) {
+  .top-nav .header-actions .header-identity,
+  .top-nav .header-locale > button span:nth-child(2),
+  .top-nav .header-actions > a:not(.btn) > span,
+  .top-nav .header-subscription > button > div {
+    display: none;
+  }
+  .top-nav .header-actions > a:not(.btn),
+  .top-nav .header-locale > button,
+  .top-nav .header-actions .skin-switch {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 1120px) {
+  .top-nav .header-actions > .btn-primary {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    margin: 0;
+  }
+  .top-nav .header-actions > .btn-primary > span { display: none; }
+}
+@media (max-width: 1199px) {
+  .top-nav .app-header > div {
+    column-gap: 12px;
+  }
+  .top-nav .sidebar-header {
+    gap: 7px;
+  }
+  .top-nav .header-actions .skin-switch svg,
+  .top-nav .header-locale > button svg,
+  .top-nav .header-user > button > svg {
+    display: none;
+  }
+  .top-nav .header-balance,
+  .top-nav .header-subscription > button {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 1320px) {
+  .app-header .header-actions {
+    gap: 5px;
+  }
+  .header-actions .skin-switch span,
+  .header-actions .header-locale > button span:nth-child(2),
+  .header-actions .header-identity {
+    display: none;
+  }
+  .header-actions .skin-switch {
+    padding: 0 6px;
+  }
+}
+@media (max-width: 760px) {
+  .header-actions .header-locale > button {
+    padding-inline: 3px;
+  }
+  .header-actions .header-locale > button svg {
+    display: none;
+  }
+  .app-header .header-actions {
+    gap: 1px;
+  }
+  .header-actions > a {
+    padding-inline: 4px;
+  }
+  .app-header .header-title {
+    flex: none;
+  }
+}
+@media (max-width: 400px) {
+  .app-header > div {
+    padding-inline: 3px;
+    gap: 1px;
+  }
+  .header-actions .skin-switch {
+    padding: 0 3px;
+  }
+  .header-actions .header-locale > button {
+    padding: 2px;
+  }
+  .header-actions button {
+    padding-inline: 4px;
+  }
+}
+.page-heading,
+.user-dashboard {
+  max-width: 1650px;
+  margin-inline: auto;
+}
+.user-cards > .card {
+  min-width: 0;
+  position: relative;
+  padding: clamp(14px, 1.5vw, 26px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.user-cards > .card:not(.balance-art) {
+  justify-content: flex-start;
+}
+.user-cards > .card > .flex {
+  width: 100%;
+  align-items: flex-start;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.user-cards > .card > .flex > .rounded-lg {
+  padding: 6px;
+  margin-left: auto;
+}
+.user-cards > .card .text-xl,
+.user-cards .stat-figure {
+  font-size: clamp(21px, 2vw, 34px);
+  letter-spacing: -0.045em;
+  line-height: 1.3;
+  margin: 5px 0;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.user-cards > .card .text-xl > span:first-child {
+  color: inherit;
+}
+.user-cards > .card .text-xl > span + span {
+  font-size: 12px;
+  letter-spacing: normal;
+}
+.user-cards > .card .text-xs:first-child {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--v-ink);
+}
+.user-cards .balance-art {
+  background: var(--v-pop);
+  color: #19171e;
+  isolation: isolate;
+  overflow: hidden;
+}
+.balance-art::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -1%;
+  width: 40%;
+  aspect-ratio: 1.25;
+  background: url('../assets/velora/bolt-coin.svg') center/contain no-repeat;
+  transform: translateY(-44%) rotate(-4deg);
+  z-index: -1;
+  transition: transform 0.25s;
+}
+.balance-art:hover::after {
+  transform: translateY(-52%) rotate(6deg);
+}
+.balance-art .stat-figure {
+  padding-right: 24%;
+  text-shadow: 0 0 8px var(--v-pop);
+}
+.top-up {
+  display: inline-block;
+  font-size: 12px;
+  padding: 4px 12px;
+  border-radius: 5px;
+  background: #19171e;
+  color: #fff;
+  font-weight: 650;
+}
+[data-skin='bolt'] .user-cards .requests-card {
+  background: linear-gradient(120deg, var(--v-soft), color-mix(in srgb, var(--v-soft) 72%, var(--v-panel)));
+}
+[data-skin='drift'] .user-cards .balance-art {
+  background:
+    linear-gradient(90deg, #fffcf7 4%, #fff9f4de 28%, transparent 74%),
+    url('../assets/velora/dayMini.webp') center/100% 100%;
+  color: #382752;
+}
+.dark[data-skin='drift'] .user-cards .balance-art {
+  color: white;
+  background:
+    linear-gradient(90deg, #282440 4%, #282440e3 28%, transparent 74%),
+    url('../assets/velora/nightMini.webp') center/100% 100%;
+}
+[data-skin='drift'] .balance-art::after {
+  content: none;
+}
+[data-skin='drift'] .balance-art .stat-figure {
+  text-shadow: 0 1px 2px var(--v-panel);
+}
+[data-skin='drift'] .top-up {
+  border: 1px solid #322454;
+  box-shadow: 0 2px #322454;
+  background: var(--v-pop);
+  color: #322454;
+}
+[data-skin='drift'] .user-cards .text-xl,
+[data-skin='drift'] .stat-figure {
+  font-family: var(--mono);
+}
+.usage-details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--v-focus);
+  width: fit-content;
+}
+.usage-details[open] > :not(summary) {
+  margin-top: 16px;
+}
+@media (min-width: 1024px) {
+  .user-cards {
+    grid-template-columns: 1.23fr 1fr 1fr 1.07fr;
+  }
+}
+@media (max-width: 1290px) {
+  .user-cards > .card .rounded-lg,
+  .usage-details .card > .flex > .rounded-lg {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .user-cards > .card,
+  .usage-details .card {
+    padding: 12px;
+  }
+  .page-heading .btn {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+  .balance-art::after {
+    top: auto;
+    bottom: 1%;
+    right: -4%;
+    width: 37%;
+    transform: none;
+  }
+  .balance-art .stat-figure {
+    padding-right: 0;
+  }
+  .user-cards > .card .text-xl > span + span {
+    display: block;
+  }
+  .user-cards > .card .text-xs {
+    font-size: 11px;
+  }
+  .user-cards > .card .text-xs:first-child {
+    font-size: 13px;
+  }
+  .user-cards > .card .text-xl,
+  .user-cards .stat-figure {
+    font-size: clamp(17px, 5vw, 23px);
+  }
+  .usage-details {
+    overflow-wrap: anywhere;
+  }
+}
+
+.user-cards > .card .text-xl > span + span {
+  display: block;
+  line-height: 1.5;
+}
+:where([data-skin='bolt'], [data-skin='drift']) .app-shell .header-actions .header-avatar {
+  background: var(--v-brand);
+  color: var(--v-label);
+  border-radius: var(--v-radius);
+  box-shadow: none;
+}
+[data-skin='bolt'] .app-shell .header-actions .header-avatar {
+  background: var(--v-pop);
+  color: #222;
+  border: 1.5px solid #19191c;
+  transform: rotate(4deg);
+}
+@media (max-width: 640px) {
+  .header-actions .header-subscription > button > div {
+    display: none;
+  }
+  .header-actions .header-subscription > div {
+    right: -42px;
+    max-width: calc(100vw - 24px);
+  }
+}
+@media (max-width: 365px) {
+  .header-actions > .appearance {
+    gap: 3px;
+  }
+  .header-actions .skin-switch svg {
+    display: none;
+  }
+}
+
+/* Bolt user dashboard. Both rows use the same column and spacing scale. */
+.bolt-dashboard {
+  --gap: clamp(14px, 1.36vw, 23px);
+  --inset: clamp(18px, 1.65vw, 29px);
+  --row: clamp(38px, 2.96vw, 50px);
+  --title: clamp(16px, 1.25vw, 21px);
+  --body: clamp(13px, .97vw, 15px);
+  --fine: clamp(12px, .86vw, 14px);
+  --mute: #686777;
+  --rule: #eae9ef;
+  --tint: #f6f5f9;
+  --v-radius: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.dark .bolt-dashboard {
+  --mute: #c0bdcb;
+  --rule: #45424f;
+  --tint: #36333e;
+}
+[data-skin='bolt'] .dashboard-greeting {
+  font-size: clamp(20px, 1.83vw, 30px);
+  font-weight: 800;
+  letter-spacing: -.035em;
+}
+.bolt-toggle {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 8px;
+  padding: 0 14px;
+  color: var(--v-ink);
+  font-size: clamp(13px, .97vw, 15px);
+  font-weight: 650;
+  background: var(--v-panel);
+  border: 1px solid var(--v-line);
+  border-radius: 9px;
+}
+.bolt-toggle:hover, .bolt-toggle[aria-expanded='true'] { background: var(--v-soft); }
+.bolt-toggle[aria-expanded='true'] svg:last-child { transform: rotate(180deg); }
+.bolt-dashboard .user-cards { gap: var(--gap); }
+.bolt-dashboard .user-cards > .card { padding: var(--inset); justify-content: flex-start; gap: 0; }
+.bolt-dashboard .user-cards .stat-body { flex-direction: column; }
+.bolt-dashboard .stat-body > div:last-child { width: 100%; }
+.bolt-dashboard .user-cards .stat-body > .rounded-lg {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: calc(var(--inset) - 4px);
+  right: var(--inset);
+  background: #c3e8ff;
+  border: 1.5px solid #201d29;
+  border-radius: 9px;
+  box-shadow: 1px 2px #201d29;
+  transform: rotate(6deg);
+  color: #201d29;
+}
+.bolt-dashboard .stat-body > .rounded-lg svg { color: inherit; }
+.bolt-dashboard .user-cards .requests-card .rounded-lg { background: #bb96ff; transform: rotate(-6deg); }
+.bolt-dashboard .user-cards .tokens-card .rounded-lg { background: #ffdd87; }
+.bolt-dashboard .user-cards .cost-card .rounded-lg { background: #9ce4c5; transform: rotate(-6deg); }
+.bolt-dashboard .user-cards > .card .text-xl,
+.bolt-dashboard .user-cards .stat-figure {
+  margin: 9px 0 6px;
+  font-family: Arial, sans-serif;
+  font-size: clamp(26px, 2.26vw, 38px);
+  line-height: 1.2;
+}
+.bolt-dashboard .user-cards .stat-figure { padding-right: 29%; max-width: 100%; }
+.bolt-dashboard .user-cards .text-xs:last-child,
+.bolt-dashboard .user-cards .text-xs:last-child span,
+.bolt-dashboard .user-cards > .card .text-xl > span + span {
+  color: var(--mute);
+  font-size: var(--fine);
+  display: inline;
+}
+.bolt-dashboard .cost-card .text-xs:last-child span:nth-child(2) { color: var(--v-ink); font-weight: 650; }
+.user-cards .token-parts span { white-space: nowrap; }
+:is(.user-cards, .classic-stats) .token-parts span + span::before { content: ' / '; opacity: .5; }
+.classic-stats .card { overflow-wrap: anywhere; }
+@media (max-width: 639px), (min-width: 1024px) and (max-width: 1280px) {
+  .classic-stats .card > .flex > .rounded-lg { display: none; }
+}
+.bolt-dashboard .user-cards .token-parts span + span::before { content: ' · '; }
+
+.bolt-dashboard .user-cards .text-xs:last-child { display: block; line-height: 1.5; }
+.bolt-dashboard .user-cards .token-parts.text-xs span { font-weight: 400; }
+.bolt-dashboard .user-cards > .card .text-xl > span + span { padding-left: 4px; white-space: nowrap; }
+.bolt-dashboard .user-cards .balance-art button { line-height: 1rem; }
+.bolt-dashboard .user-cards .top-up { margin-top: auto; }
+.bolt-dashboard .user-cards .stat-body > div:last-child > p:first-child { padding-right: 35px; }
+
+.bolt-dashboard .balance-art::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(#546a1c4f 1px, transparent 1.4px) 0 0 / 8px 8px;
+  mask-image: linear-gradient(115deg, transparent 32%, #000);
+}
+.bolt-dashboard .usage-details[open] > :not(summary) { margin-top: var(--gap); }
+.bolt-dashboard .usage-details .grid { gap: var(--gap); }
+.bolt-dashboard .usage-details .card { padding: var(--inset); }
+.bolt-dashboard .usage-details .card > .flex { align-items: flex-start; }
+.bolt-dashboard .usage-details .text-xl { margin-block: 4px; letter-spacing: -.03em; }
+.bolt-dashboard .platform-usage { border-color: var(--rule); background: var(--tint); }
+.bolt-dashboard .platform-usage > div:first-child { gap: 4px; flex-wrap: wrap; }
+.bolt-dashboard .platform-usage > div:first-child > span:last-child { color: var(--v-focus); font-weight: 650; }
+.bolt-dashboard .extended-stats .card { position: relative; min-width: 0; overflow-wrap: anywhere; }
+.bolt-dashboard .extended-stats .card > div > div:last-child > p:first-child { font-size: var(--body); color: var(--v-ink); font-weight: 600; }
+.bolt-dashboard .extended-stats .rounded-lg { background: var(--v-soft); border-radius: 10px; }
+.bolt-dashboard .extended-stats svg { color: var(--v-focus); }
+.bolt-dashboard .extended-stats .card > div > div:last-child { min-width: 0; }
+
+.bolt-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--gap);
+}
+.bolt-dashboard > .bolt-grid { margin-top: var(--gap); }
+.bolt-grid > * { min-width: 0; }
+.bolt-panel {
+  padding: var(--inset);
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(286px, 21.3vw, 362px);
+}
+.bolt-head, .bolt-head h3 { display: flex; align-items: center; gap: 8px; }
+.bolt-head { justify-content: space-between; min-height: 30px; }
+.bolt-head h3 { font-size: var(--title); font-weight: 750; line-height: 1.25; }
+.bolt-head h3 svg { width: 1.12em; height: 1.12em; color: var(--v-focus); }
+@media (min-width: 1024px) {
+  .bolt-dashboard .user-cards, .bolt-dashboard .extended-stats:has(> :nth-child(4)) { grid-template-columns: 1.1fr .94fr 1.1fr 1fr; }
+}
+@media (max-width: 1199px) {
+  .bolt-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  .bolt-dashboard { --inset: 16px; --fine: 11px; }
+}
+@media (max-width: 899px) {
+  .bolt-grid { grid-template-columns: minmax(0, 1fr); }
+  .bolt-dashboard { --inset: 18px; --row: 35px; }
+  .bolt-panel { min-height: 258px; }
+}
+@media (max-width: 639px) {
+  .bolt-dashboard { --gap: 13px; --inset: 15px; --fine: 11px; --row: 36px; }
+  .bolt-dashboard .user-cards > .card { padding: 13px; }
+  .bolt-dashboard .user-cards .balance-art button { font-size: 13px; gap: 4px; }
+  .bolt-dashboard .user-cards .stat-body > div:last-child > p:first-child { padding-right: 21px; }
+  .bolt-dashboard .user-cards .stat-body > .rounded-lg { top: 10px; right: 10px; padding: 4px; border-radius: 6px; }
+  .bolt-dashboard .stat-body > .rounded-lg svg { width: 14px; height: 14px; }
+  .bolt-dashboard .user-cards > .card .text-xl,
+  .bolt-dashboard .user-cards .stat-figure { font-size: clamp(20px, 5.4vw, 26px); padding-right: 0; margin-block: 6px; }
+  .bolt-dashboard .user-cards .cost-card .text-xl > span + span { display: block; padding-left: 0; }
+  .bolt-dashboard .user-cards .token-parts.text-xs { display: flex; flex-wrap: wrap; column-gap: 6px; }
+  .bolt-dashboard .user-cards .token-parts span + span::before { content: none; }
+  .bolt-dashboard .usage-details .card { padding: 12px; }
+  .stats-toggle { width: 36px; padding: 0; }
+  [data-skin='bolt'] .dashboard-greeting { font-size: clamp(16px, 4.6vw, 21px); gap: 4px; }
+}
+@media (max-width: 385px) {
+  .bolt-dashboard .user-cards .stat-body > .rounded-lg, .dashboard-greeting svg { display: none; }
+  .bolt-dashboard .user-cards .stat-body > div:last-child > p:first-child { padding-right: 0; }
+  .bolt-dashboard .user-cards > .card { padding-inline: 10px; }
+}

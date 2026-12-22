@@ -12,6 +12,21 @@ export default {
     performance: '性能指标',
     avgResponse: '平均响应',
     averageTime: '平均时间',
+    analysis: '用量分析',
+    dailyAverage: '日均 {value}',
+    requestUnit: '次',
+    modelUnit: '个模型',
+    share: '占比',
+    requestCount: '请求次数',
+    actualCost: '实际费用',
+    chartType: '趋势样式',
+    lineChart: '折线图',
+    barChart: '柱状图',
+    time: '时间',
+    logs: '使用记录',
+    logsHint: '查看调用日志',
+    redeemHint: '兑换账户余额',
+    availableBalance: '可用余额',
     timeRange: '时间范围',
     granularity: '粒度',
     day: '按天',
@@ -67,6 +82,11 @@ export default {
   // API Keys
   keys: {
     title: 'API 密钥',
+    listTitle: '密钥列表',
+    filterPlaceholder: '搜索名称或密钥',
+    sortBy: '排序方式',
+    sortAscending: '切换为升序',
+    sortDescending: '切换为降序',
     description: '管理您的 API 密钥和访问令牌',
     searchPlaceholder: '搜索名称或Key...',
     endpoints: {
@@ -83,6 +103,15 @@ export default {
     columnAlwaysVisible: '该列固定显示，不可隐藏',
     createKey: '创建密钥',
     editKey: '编辑密钥',
+    editor: {
+      save: '保存更改',
+      quotaHint: '留空或填 0 表示不限额',
+      amount: '输入金额',
+      customHint: '关闭时由系统自动生成',
+      ipHint: '设置 IP 白名单和黑名单',
+      rateHint: '按时间段限制消费额度',
+      expiryHint: '设置密钥的过期时间'
+    },
     bulkEdit: {
       title: '批量编辑',
       selectedCount: '已选择 {count} 个密钥',
@@ -207,13 +236,13 @@ export default {
       },
       grok: {
         description:
-          '配置 Grok CLI、Claude Code、Codex 或 OpenCode，让请求通过当前 Sub2API Grok 分组发送。文本模型走 Responses；图片/视频使用 Imagine 模型 ID 与媒体端点。',
-        claudeDescription: '配置 Claude Code，让 Messages API 请求通过当前 Sub2API Grok 分组发送。',
-        codexDescription: '配置 Codex，让 Responses API 请求通过当前 Sub2API Grok 分组发送。',
+          '配置 Grok CLI、Claude Code、Codex 或 OpenCode，让请求通过当前 velora Grok 分组发送。文本模型走 Responses；图片/视频使用 Imagine 模型 ID 与媒体端点。',
+        claudeDescription: '配置 Claude Code，让 Messages API 请求通过当前 velora Grok 分组发送。',
+        codexDescription: '配置 Codex，让 Responses API 请求通过当前 velora Grok 分组发送。',
         configTomlHint:
           '官方路径：~/.grok/config.toml（或 $GROK_HOME）。请填写 [endpoints]（models_base_url / models_list_url / xai_api_base_url / cli_chat_proxy_base_url）、[auth] preferred_method=api_key、[models]、[session]、[features] 图片/视频覆盖。优先 env_key，勿硬编码 api_key；文本模型必须 api_backend=responses。合并前备份，保存后运行 grok inspect。',
         codexConfigTomlHint:
-          'Codex 官方：wire_api 仅支持 "responses"；优先 env_key，勿与 experimental_bearer_token 混用；非 OpenAI 网关默认 supports_websockets = false（Sub2API 仍可接客户端 WS 并桥接到 HTTP/SSE）。合并前备份 ~/.codex/config.toml。',
+          'Codex 官方：wire_api 仅支持 "responses"；优先 env_key，勿与 experimental_bearer_token 混用；非 OpenAI 网关默认 supports_websockets = false（velora 仍可接客户端 WS 并桥接到 HTTP/SSE）。合并前备份 ~/.codex/config.toml。',
         note:
           '导出 GROK_MODELS_BASE_URL 与 XAI_API_KEY，将完整 config.toml（endpoints/auth/models/session/features）保存为 ~/.grok/config.toml，运行 grok inspect，再用 /model 选择 grok-4.5（编程场景可用 grok-build-0.1）。',
         noteWindows:
@@ -334,6 +363,7 @@ export default {
     status: {
       active: '活跃',
       inactive: '已停用',
+      disabled: '已禁用',
       quota_exhausted: '额度耗尽',
       expired: '已过期'
     }
@@ -342,6 +372,22 @@ export default {
   // Usage
   usage: {
     title: '使用记录',
+    history: {
+      distribution: '用量分布',
+      details: '调用明细',
+      hourly: '每小时 {count} 次',
+      daily: '每天 {count} 次',
+      saved: '省 {percent}%',
+      spent: '实际消费',
+      pageP95: '本页 P95',
+      pageHint: '本页有效请求的第 95 百分位耗时，柱形图按列表顺序显示本页耗时',
+      hitRate: '命中率',
+      cacheWrite: '缓存写入',
+      time: '调用时间',
+      type: '请求类型',
+      allKeys: '全部 API 密钥',
+      toggleRow: '查看或收起 {model} 的请求明细',
+    },
     description: '查看和分析您的 API 使用历史',
     costDetails: '费用明细',
     tokenDetails: 'Token 明细',
@@ -581,6 +627,30 @@ export default {
 
   // Channel Status (user-facing read-only view)
   channelStatus: {
+    fleet: {
+      all: '全部渠道',
+      ok: '运行正常',
+      slow: '响应降级',
+      down: '发生故障',
+      fault: '故障',
+      pending: '待检测',
+      filter: '按主模型状态筛选渠道',
+      channels: '渠道列表',
+      search: '搜索渠道或模型',
+      layout: '显示方式',
+      cards: '卡片视图',
+      list: '紧凑列表',
+      identity: '渠道 / 主模型',
+      history: '近 {n} 次检测',
+      details: '模型明细',
+      latest: '最新延迟',
+      average: '7 天平均延迟',
+      noMatch: '没有匹配的渠道',
+      reset: '清除筛选',
+      page: '共 {count} 条渠道 · 第 {page} / {total} 页',
+      previous: '上一页',
+      next: '下一页'
+    },
     title: '渠道状态',
     description: '查看渠道可用性、延迟和近期状态',
     searchPlaceholder: '搜索渠道...',
@@ -777,6 +847,25 @@ export default {
 
   // Redeem
   redeem: {
+    supportTitle: '兑换遇到问题？',
+    qqSupport: 'QQ 客服',
+    center: '兑换中心',
+    instructions: '兑换说明',
+    concurrencyLimit: '并发上限',
+    caseSensitive: '区分大小写',
+    redeemNow: '立即兑换',
+    instantHint: '每个兑换码仅限使用一次，兑换后即时生效',
+    clearCode: '清空兑换码',
+    activityType: '活动类型',
+    codeOrNotes: '兑换码 / 备注',
+    change: '变动内容',
+    activityTime: '时间',
+    pageSize: '{count} 条 / 页',
+    balanceRedeemed: '余额兑换',
+    concurrencyRedeemed: '并发数兑换',
+    subscriptionRedeemed: '订阅兑换',
+    balanceAdjusted: '余额调整',
+    concurrencyAdjusted: '并发数调整',
     title: '兑换码',
     description: '输入兑换码以充值余额或增加并发数',
     currentBalance: '当前余额',
@@ -1063,6 +1152,7 @@ export default {
     thisMonth: '本月',
     lastMonth: '上月',
     last24Hours: '近24小时',
+    sinceYesterday: '昨天至今',
     last7Days: '近 7 天',
     last14Days: '近 14 天',
     last30Days: '近 30 天',

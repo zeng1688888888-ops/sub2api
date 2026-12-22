@@ -1968,6 +1968,13 @@ func (s *OpenAIGatewayService) FetchCodexModelsManifest(ctx context.Context, acc
 		accountConcurrency:  account.Concurrency,
 		useAPIKeyUpstream:   useAPIKeyUpstream,
 	}
+	// Credential inspections require a current response and must not mutate
+	// account health or trigger recovery inside the catalog fetcher.
+	if isFreshOpenAICredentialProbe(ctx) {
+		request.headers.Del("If-None-Match")
+		request.headers.Set("Cache-Control", "no-cache")
+		return s.fetchCodexModelsManifestUpstream(ctx, request, "")
+	}
 	if useAPIKeyUpstream {
 		return s.fetchCachedOpenAIModels(ctx, request, s.fetchCodexModelsManifestUpstreamForRequest(request), ifNoneMatch)
 	}

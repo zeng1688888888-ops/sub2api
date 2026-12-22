@@ -1,0 +1,1774 @@
+/* Shared by the Bolt monitor overview, channel cards, and expanded model table. */
+.bolt-fleet {
+  color-scheme: light;
+  width: min(100%, 1300px);
+  margin-inline: auto;
+  font-variant-numeric: tabular-nums;
+  --vr-mute: light-dark(#666778, #bdb9cb);
+  --vr-separator: light-dark(#e9e8ef, #45434d);
+  --vr-shade: light-dark(#211f26, #0f0e13);
+  --vr-purplebg: light-dark(#f1ecff, #3a3050);
+  --vr-ever: #1c1a21;
+  --vr-font: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  --vm-green: light-dark(#13b47c, #40d69e);
+  --vm-red: light-dark(#f45b6e, #fc8398);
+  --vm-gold: light-dark(#f5ac32, #ffc050);
+  --vm-soft: light-dark(#f5f1ff, #373245);
+  --vm-text: light-dark(#454154, #cfc9e2);
+  --vf-radius: 16px;
+  --vf-gap: clamp(14px, 1.5vw, 21px);
+  --vf-ctl: clamp(33px, 2.74vw, 39px);
+  --vf-thin: light-dark(#dddce5, #514e5e);
+  --vf-soft: light-dark(#f0eff5, #383540);
+  --vf-ink: light-dark(#202027, #f7f5ff);
+  --vf-active: light-dark(#7646d7, #b69aff);
+  --vf-list: 27% 10.5% 12% 12% 12% 22% 4.5%;
+  --vf-lift: 2.5px;
+}
+.dark .bolt-fleet {
+  color-scheme: dark;
+}
+.bolt-fleet :is(.fleet-filter, .fleet-totals, .fleet-pagination, .vm-hd) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+.bolt-fleet button:focus-visible {
+  outline: 3px solid var(--v-focus);
+  outline-offset: 3px;
+}
+.bolt-fleet .fleet-totals button:focus-visible {
+  outline-color: var(--v-pop);
+}
+.bolt-fleet .vi {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  stroke-width: 2;
+}
+.bolt-fleet .fleet-search input {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  outline: 0;
+  box-shadow: none;
+  min-width: 0;
+}
+.bolt-fleet .fleet-quota {
+  grid-column: 1/-1;
+  min-width: 0;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--vr-separator);
+}
+.bolt-fleet .fleet-route:has(.fleet-quota) {
+  align-content: start;
+}
+
+/* Status filters and signal artwork */
+.bolt-fleet .fleet-summary {
+  border: var(--v-edge) solid var(--v-line);
+  overflow: hidden;
+}
+.bolt-fleet .vm-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: #fff;
+  background:
+    radial-gradient(ellipse 31% 120% at 82% 88%, #a571fb 0%, #6946b5 32%, #432b71 54%, transparent 100%),
+    radial-gradient(ellipse 28% 92% at 77% 39%, #71569e 4%, transparent 92%),
+    radial-gradient(ellipse 70% 142% at 4% -42%, #44424d, transparent 87%),
+    linear-gradient(115deg, #1a191e, #121117 48%, #211a33 95%);
+  box-shadow: inset 1px 1px 0 #ffffff2b;
+}
+.bolt-fleet .vm-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('@/assets/velora/bolt-grain.png');
+  opacity: 0.235;
+  mix-blend-mode: soft-light;
+  z-index: -2;
+  pointer-events: none;
+}
+.bolt-fleet .vm-art {
+  position: absolute;
+  inset: 0 0 0 48%;
+  pointer-events: none;
+  z-index: -1;
+}
+.bolt-fleet .vm-dots {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#fff5ffad 0.85px, transparent 1.22px) center/10px 10px;
+  mask-image: radial-gradient(ellipse 57% 87% at 69% 46%, #000 4%, #000b 59%, transparent 94%);
+}
+.bolt-fleet .vm-curves {
+  position: absolute;
+  inset: 0 0 0 4%;
+  width: 96%;
+  height: 100%;
+  mask-image: linear-gradient(90deg, transparent 7%, #000 13%);
+}
+.bolt-fleet .vm-bun {
+  position: absolute;
+  height: 146%;
+  top: 7%;
+  right: 12.3%;
+  aspect-ratio: 1050/1213;
+  transform: rotate(5.5deg);
+  transform-origin: 50% 20%;
+  filter: drop-shadow(1px 5px 15px #1c104363);
+}
+.bolt-fleet .vm-bun img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+}
+.bolt-fleet .vm-arc {
+  position: absolute;
+  top: 11.8%;
+  right: 63%;
+  width: 10.4%;
+  transform: rotate(-17deg);
+  filter: drop-shadow(0 4px 8px #a67aff52);
+}
+.bolt-fleet .vm-thunder {
+  position: absolute;
+  right: 6.6%;
+  width: 10.6%;
+  top: 43%;
+  transform: rotate(13deg);
+  filter: drop-shadow(0 5px 3px #2b1b5680) drop-shadow(0 0 14px #e6ff8a44);
+}
+.bolt-fleet .vm-star {
+  position: absolute;
+  width: 3.2%;
+  aspect-ratio: 1.04;
+  background: #fff;
+  clip-path: polygon(
+    50% 0,
+    57% 32%,
+    65% 42%,
+    100% 50%,
+    65% 57%,
+    58% 67%,
+    50% 100%,
+    42% 67%,
+    35% 57%,
+    0 50%,
+    35% 42%,
+    43% 32%
+  );
+}
+.bolt-fleet .vm-star.vm-glint {
+  top: 29%;
+  right: 35%;
+  width: 7.8%;
+}
+.bolt-fleet .vm-star.vm-s1 {
+  left: 25%;
+  top: 73%;
+  width: 4%;
+  background: #e1d5ff;
+}
+.bolt-fleet .vm-star.vm-s2 {
+  right: 17.5%;
+  top: 13.5%;
+  width: 4.3%;
+  background: #f8f4ff;
+}
+.bolt-fleet .vm-star.vm-s3 {
+  right: 14%;
+  top: 11%;
+  width: 1.92%;
+  background: #d6ff42;
+}
+.bolt-fleet .vm-star.vm-s4 {
+  left: 44%;
+  top: 25%;
+  width: 1.9%;
+}
+.bolt-fleet .fleet-summary {
+  border-radius: var(--vf-radius);
+  box-shadow: 1.5px 2.5px var(--vr-shade);
+  border-color: light-dark(#1b1921, #7b7485);
+}
+.bolt-fleet .fleet-summary .vm-hero {
+  padding: 0;
+  height: clamp(117px, 10.75vw, 156px);
+  display: flex;
+  justify-content: center;
+}
+.bolt-fleet .vm-hero .vm-art {
+  left: 55%;
+}
+.bolt-fleet .vm-hero .vm-bun {
+  height: 156%;
+  right: 16%;
+  top: 3.5%;
+  transform: rotate(4deg);
+}
+.bolt-fleet .vm-hero .vm-arc {
+  right: 56%;
+  width: 8%;
+  top: 13%;
+}
+.bolt-fleet .vm-hero .vm-thunder {
+  width: 8.4%;
+  right: 9.8%;
+  top: 38%;
+}
+.bolt-fleet .vm-hero .vm-s2 {
+  width: 3.6%;
+  right: 20%;
+}
+.bolt-fleet .vm-hero .vm-s3 {
+  right: 16.5%;
+}
+.bolt-fleet .vm-hero .vm-curves {
+  width: 95%;
+  left: 5%;
+}
+.bolt-fleet .fleet-totals {
+  width: 57%;
+  height: 100%;
+  margin-left: 1.5%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: stretch;
+  gap: 0;
+}
+.bolt-fleet .fleet-totals button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(8px, 0.82vw, 12px);
+  padding: 0 0 0 clamp(20px, 2.87vw, 43px);
+  color: white;
+  line-height: 1.1;
+  --sg: var(--v-pop);
+}
+.bolt-fleet .fleet-totals button:first-child {
+  padding-left: clamp(12px, 1.47vw, 22px);
+}
+.bolt-fleet .fleet-totals button:not(:first-child)::before {
+  content: '';
+  position: absolute;
+  width: 1px;
+  height: 51%;
+  top: 24.5%;
+  left: 0;
+  background: linear-gradient(#fff1, #ffffff59, #fff1);
+}
+.bolt-fleet .fleet-totals button::after {
+  content: '';
+  height: 4px;
+  width: clamp(54px, 5.85vw, 86px);
+  position: absolute;
+  bottom: 0;
+  background: var(--sg);
+  border-radius: 4px 4px 0 0;
+  opacity: 0;
+  box-shadow: 0 -3px 18px color-mix(in srgb, var(--sg), transparent 48%);
+}
+.bolt-fleet .fleet-totals button[aria-pressed='true']::after {
+  opacity: 1;
+}
+.bolt-fleet .fleet-totals button[aria-pressed='true'] strong,
+.bolt-fleet .fleet-totals button:hover strong {
+  color: var(--sg);
+}
+.bolt-fleet .fleet-totals button:hover {
+  background: radial-gradient(ellipse at 40% 116%, #ffffff10, transparent 67%);
+}
+.bolt-fleet .fleet-totals button[data-state='ok'] {
+  --sg: #5ce5ab;
+}
+.bolt-fleet .fleet-totals button[data-state='slow'] {
+  --sg: #ffc45b;
+}
+.bolt-fleet .fleet-totals button[data-state='down'] {
+  --sg: #ff7888;
+}
+.bolt-fleet .fleet-totals span {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  font: 600 clamp(13px, 1.14vw, 16px)/1.35 var(--vr-font);
+  color: #f3f2f9;
+}
+.bolt-fleet .fleet-totals .vi {
+  width: 1.18em;
+  height: 1.18em;
+  color: var(--sg);
+  stroke-width: 2.22;
+}
+/* Search, view controls and channel metrics */
+.bolt-fleet .fleet-totals strong {
+  font:
+    700 clamp(37px, 3.55vw, 51px)/1.02 Arial,
+    sans-serif;
+  letter-spacing: -0.044em;
+  transition: color 0.14s ease;
+  text-shadow: 0 2px 4px #1112;
+}
+.bolt-fleet
+  :is(
+    .fleet-filter,
+    .fleet-switch,
+    .fleet-search,
+    .fleet-identity,
+    .fleet-title,
+    .fleet-model,
+    .fleet-caption,
+    .fleet-more,
+    .fleet-pagination,
+    .fleet-pages
+  ) {
+  display: flex;
+  align-items: center;
+}
+.bolt-fleet .fleet-filter {
+  justify-content: space-between;
+  gap: 14px;
+  margin: clamp(18px, 1.9vw, 27px) 0 clamp(14px, 1.36vw, 19px);
+}
+.bolt-fleet :is(.fleet-search, .fleet-switch) {
+  height: var(--vf-ctl);
+  border-radius: 11px;
+  background: var(--v-panel);
+  border: 1px solid var(--vf-thin);
+  box-shadow: 0 2px 2px #1c172108;
+}
+.bolt-fleet .fleet-search {
+  padding: 0 11px;
+  gap: 8px;
+  color: var(--vr-mute);
+  width: min(100%, 320px);
+}
+.bolt-fleet .fleet-search:focus-within {
+  border-color: var(--v-focus);
+  box-shadow: 0 0 0 3px var(--vr-purplebg);
+}
+.bolt-fleet .fleet-search input {
+  flex: 1;
+  width: 0;
+  font-size: clamp(12px, 0.98vw, 14px);
+  color: var(--v-ink);
+  min-height: 25px;
+}
+.bolt-fleet .fleet-search input::placeholder {
+  color: light-dark(#898693, #bbb6ce);
+}
+.bolt-fleet .fleet-search button {
+  width: 20px;
+  height: 23px;
+}
+.bolt-fleet .fleet-search .vi {
+  height: 17px;
+  width: 17px;
+  stroke-width: 2.15;
+}
+.bolt-fleet .fleet-switch {
+  padding: 3px;
+  gap: 3px;
+  background: var(--vf-soft);
+}
+.bolt-fleet .fleet-switch button {
+  height: 100%;
+  width: calc(var(--vf-ctl) - 2px);
+  border-radius: 8px;
+  color: var(--vr-mute);
+}
+.bolt-fleet .fleet-switch button:hover {
+  background: var(--v-panel);
+}
+.bolt-fleet .fleet-switch button[aria-pressed='true'] {
+  background: var(--v-pop);
+  border: 1px solid #232227;
+  box-shadow: 0.7px 1.3px #1e1b25;
+  color: #201c25;
+}
+.bolt-fleet .fleet-switch .vi {
+  stroke-width: 2;
+  width: 17px;
+  height: 17px;
+}
+.bolt-fleet .fleet-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--vf-cols), minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--vf-gap);
+}
+.bolt-fleet .fleet-colnames {
+  display: none;
+}
+.bolt-fleet button.fleet-route {
+  --vf-pad: clamp(15px, 1.45vw, 21px);
+  position: relative;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 37% 33% 30%;
+  grid-template-rows: auto auto auto;
+  gap: 0;
+  text-align: left;
+  isolation: isolate;
+  min-width: 0;
+  white-space: normal;
+  justify-content: stretch;
+  border: 1.45px solid var(--v-line);
+  background: var(--v-panel);
+  color: var(--vf-ink);
+  border-radius: var(--vf-radius);
+  box-shadow:
+    1.4px var(--vf-lift) var(--vr-shade),
+    0 5px 14px #34214805;
+  padding: var(--vf-pad) var(--vf-pad) clamp(12px, 1.1vw, 16px);
+  font-weight: 500;
+  line-height: 1.4;
+  transition:
+    box-shadow 0.17s,
+    transform 0.17s,
+    border-color 0.17s;
+}
+.bolt-fleet [data-display='cards'] button.fleet-route:hover {
+  box-shadow:
+    2px 4px var(--vr-shade),
+    0 9px 18px #3421480b;
+  transform: translateY(-2px);
+}
+.bolt-fleet [data-display='cards'] button.fleet-route[aria-expanded='true'] {
+  border-color: var(--v-focus);
+  box-shadow:
+    1.5px 3px var(--v-focus),
+    0 0 0 2px var(--vr-purplebg);
+}
+.bolt-fleet .fleet-identity {
+  min-width: 0;
+  grid-area: 1/1/2/4;
+  gap: clamp(9px, 0.86vw, 12px);
+  padding-right: clamp(54px, 4.8vw, 66px);
+}
+.bolt-fleet .fleet-mark {
+  width: clamp(35px, 3.23vw, 46px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 30%;
+  background: var(--mb, light-dark(#f1f2f6, #423f47));
+  color: var(--mc, var(--vf-ink));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor, transparent 92%);
+}
+.bolt-fleet [data-provider='openai'] {
+  --mc: light-dark(#16161b, #fff);
+  --mb: light-dark(#f4f4f7, #36343d);
+}
+.bolt-fleet [data-provider='anthropic'] {
+  --mc: light-dark(#d86b42, #ff936e);
+  --mb: light-dark(#fff1e8, #422f2b);
+}
+.bolt-fleet [data-provider='gemini'] {
+  --mc: light-dark(#5472fa, #91abff);
+  --mb: light-dark(#f1f3ff, #303650);
+}
+.bolt-fleet [data-provider='deepseek'] {
+  --mc: light-dark(#356bff, #78a3ff);
+  --mb: light-dark(#ecf3ff, #29354e);
+}
+.bolt-fleet [data-provider='kimi'] {
+  --mc: var(--vf-ink);
+  --mb: light-dark(#f1f3fa, #42424e);
+}
+.bolt-fleet [data-provider='grok'] {
+  --mc: light-dark(#1d1c20, #f8f9ff);
+  --mb: light-dark(#f3f3f5, #35343e);
+}
+.bolt-fleet [data-provider='zhipu'] {
+  --mc: light-dark(#355bfa, #7295ff);
+  --mb: light-dark(#eef1ff, #2d344e);
+}
+.bolt-fleet [data-provider='minimax'] {
+  --mc: light-dark(#e34771, #ff799e);
+  --mb: light-dark(#fff0f5, #4b2a3b);
+}
+.bolt-fleet :is(.fleet-mark, .vm-model i) svg {
+  width: 64%;
+  height: 64%;
+  display: block;
+  fill: currentColor;
+}
+.bolt-fleet .fleet-labels {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.bolt-fleet .fleet-title {
+  min-width: 0;
+}
+.bolt-fleet .fleet-title b {
+  font: 720 clamp(15px, 1.32vw, 18.5px)/1.28 var(--vr-font);
+  letter-spacing: -0.025em;
+}
+.bolt-fleet :is(.fleet-title b, .fleet-model span) {
+  min-width: 0;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bolt-fleet .fleet-model {
+  min-width: 0;
+  gap: 7px;
+  color: var(--vr-mute);
+  font: 400 clamp(12px, 0.965vw, 13.5px)/1.3 var(--mono);
+}
+.bolt-fleet .fleet-model i {
+  font: 650 11px/1.42 var(--vr-font);
+  flex-shrink: 0;
+  padding: 0 5px 1px;
+  color: var(--v-focus);
+  background: var(--vr-purplebg);
+  border-radius: 5px;
+}
+.bolt-fleet .fleet-route > .vm-chip {
+  grid-area: 1/3/2/4;
+  justify-self: end;
+  align-self: start;
+  position: relative;
+  font-size: clamp(11.5px, 0.93vw, 13px);
+  margin-top: 1px;
+  padding: 0.28em 0.7em;
+}
+.bolt-fleet .vm-chip[data-health='down'] {
+  background: light-dark(#ffeaed, #512d39);
+  color: light-dark(#c22d4c, #ff9cb0);
+}
+.bolt-fleet .vm-chip[data-health='down'] i {
+  background: var(--vm-red);
+}
+.bolt-fleet .fleet-metric {
+  min-width: 0;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: clamp(15px, 1.42vw, 20px) 0 clamp(14px, 1.3vw, 19px);
+  position: relative;
+}
+.bolt-fleet .fleet-metric + .fleet-metric {
+  padding-left: clamp(14px, 1.36vw, 19px);
+}
+.bolt-fleet .fleet-metric + .fleet-metric::before {
+  content: '';
+  width: 1px;
+  position: absolute;
+  inset: 6px auto 3px 0;
+  background: var(--vr-separator);
+}
+.bolt-fleet .fleet-key {
+  font: 500 clamp(11.5px, 0.947vw, 13.5px)/1.4 var(--vr-font);
+  color: var(--vr-mute);
+  white-space: nowrap;
+}
+.bolt-fleet .fleet-metric strong {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  font:
+    700 clamp(19px, 1.83vw, 25.5px)/1.18 Arial,
+    sans-serif;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bolt-fleet .fleet-metric strong b {
+  font: inherit;
+  letter-spacing: inherit;
+}
+.bolt-fleet .fleet-metric small {
+  font: 500 clamp(11.5px, 0.94vw, 13px)/1.15 var(--vr-font);
+  letter-spacing: 0;
+  color: var(--vr-mute);
+}
+.bolt-fleet .fleet-availability strong {
+  gap: 2px;
+}
+.bolt-fleet .fleet-availability small {
+  font:
+    bold 0.69em/1 Arial,
+    sans-serif;
+  color: inherit;
+}
+.bolt-fleet [data-health='slow'] .fleet-latency b {
+  color: light-dark(#bf7007, #ffbc58);
+}
+.bolt-fleet [data-health='down'] :is(.fleet-availability strong, .fleet-latency b) {
+  color: light-dark(#d53651, #ff8498);
+}
+.bolt-fleet .fleet-trace {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 10px;
+  grid-area: 3/1/4/4;
+}
+.bolt-fleet .fleet-route .vm-ribbon {
+  gap: clamp(1.45px, 0.163vw, 2.4px);
+  height: clamp(19px, 1.59vw, 23px);
+  margin: 0;
+  align-items: stretch;
+  min-width: 0;
+}
+.bolt-fleet .fleet-route .vm-ribbon span {
+  border-radius: 1.6px;
+}
+.bolt-fleet .fleet-caption {
+  color: var(--vr-mute);
+  gap: 6px;
+  font: 500 clamp(11.5px, 0.93vw, 13px)/1.45 var(--vr-font);
+}
+.bolt-fleet .fleet-caption .vi {
+  width: 1em;
+  height: 1em;
+}
+.bolt-fleet .fleet-more {
+  grid-area: 3/2/4/4;
+  justify-self: end;
+  align-self: end;
+  font: 600 clamp(11.5px, 0.93vw, 13px)/1.45 var(--vr-font);
+  color: var(--v-focus);
+  gap: 4px;
+  position: relative;
+}
+.bolt-fleet .fleet-more svg.vi {
+  width: 1.08em;
+  height: 1.16em;
+  stroke-width: 2.4;
+  transition: transform 0.2s;
+}
+
+.bolt-fleet .vm-ribbon {
+  display: grid;
+  grid-template-columns: repeat(60, minmax(0, 1fr));
+}
+.bolt-fleet .vm-ribbon span {
+  display: flex;
+  align-items: flex-end;
+  --tone: var(--vm-green);
+  background: color-mix(in srgb, var(--tone), transparent 86%);
+  transition: transform 0.14s;
+}
+.bolt-fleet .vm-ribbon span::before {
+  content: '';
+  width: 100%;
+  height: var(--height);
+  border-radius: inherit;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tone), white 9%), var(--tone));
+}
+.bolt-fleet .vm-ribbon span:hover {
+  transform: scaleY(1.18);
+}
+.bolt-fleet .vm-ribbon [data-status='degraded'] {
+  --tone: var(--vm-gold);
+}
+.bolt-fleet .vm-ribbon :is([data-status='failed'], [data-status='error']) {
+  --tone: var(--vm-red);
+}
+.bolt-fleet .vm-ribbon [data-status='empty'] {
+  --tone: var(--vr-mute);
+}
+.bolt-fleet .vm-chip[data-health='pending'] {
+  background: var(--vf-soft);
+  color: var(--vr-mute);
+}
+.bolt-fleet .vm-chip[data-health='pending'] i {
+  background: currentColor;
+}
+
+/* Model detail */
+.bolt-fleet :is(.vm-hd, .vm-hd h2, .vm-model, .vm-mean > div) {
+  display: flex;
+  align-items: center;
+}
+.bolt-fleet .vm-hd h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bolt-fleet .vm-hd .vr-stamp {
+  display: grid;
+  place-items: center;
+  border: var(--v-edge) solid;
+  box-shadow: 1px 2px;
+  transform: rotate(-7deg);
+  color: #19191d;
+  flex: none;
+}
+.bolt-fleet .model-message {
+  text-align: center;
+  padding: 1rem;
+  color: var(--vr-mute);
+}
+.bolt-fleet .model-message button {
+  color: var(--v-focus);
+  font-weight: 600;
+}
+.bolt-fleet .vm-models {
+  padding: clamp(18px, 1.9vw, 26px) clamp(13px, 2.15vw, 30px) clamp(6px, 0.85vw, 12px);
+}
+.bolt-fleet .vm-hd h2 {
+  gap: 0.57em;
+  font: 750 clamp(17px, 1.61vw, 22px)/1.3 var(--vr-font);
+  letter-spacing: -0.015em;
+}
+.bolt-fleet .vm-hd .vr-stamp {
+  width: 1.53em;
+  height: 1.53em;
+  border-radius: 0.46em;
+  background: linear-gradient(135deg, #efff9b, var(--v-pop) 64%, #c2f817);
+}
+.bolt-fleet .vm-total {
+  font: 700 0.64em/1.65 var(--vr-font);
+  text-align: center;
+  min-width: 1.84em;
+  color: var(--v-focus);
+  background: var(--vr-purplebg);
+  border-radius: 7px;
+}
+.bolt-fleet .vm-fold {
+  font-size: clamp(12px, 0.96vw, 13px);
+  font-weight: 550;
+  min-height: 32px;
+  padding: 3px 9px;
+  gap: 6px;
+  border-radius: 8px;
+  color: var(--vr-mute);
+}
+.bolt-fleet .vm-fold .vi {
+  width: 1.06em;
+  stroke-width: 2;
+  transition: transform 0.18s;
+}
+.bolt-fleet .vm-fold[aria-expanded='true'] .vi {
+  transform: rotate(180deg);
+}
+.bolt-fleet .vm-fold:hover {
+  background: var(--vm-soft);
+  color: var(--v-focus);
+}
+.bolt-fleet .vm-table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--v-ink);
+  font: 550 clamp(13px, 1.12vw, 15.5px)/1.4 var(--vr-font);
+  font-variant-numeric: tabular-nums;
+}
+.bolt-fleet .vm-table :is(th, td) {
+  padding-inline: clamp(6px, 0.97vw, 14px);
+  text-align: left;
+  vertical-align: middle;
+  line-height: 1.4;
+  border: 0;
+}
+.bolt-fleet .vm-table thead th {
+  height: clamp(35px, 3.15vw, 43px);
+  background: linear-gradient(175deg, var(--vm-soft), var(--vr-purplebg));
+  font-size: clamp(12px, 0.99vw, 13.5px);
+  color: var(--vm-text);
+  font-weight: 600;
+  box-shadow: inset 0 -1px color-mix(in srgb, var(--v-focus), transparent 89%);
+}
+.bolt-fleet .vm-table thead th:first-child {
+  border-radius: 9px 0 0 9px;
+}
+.bolt-fleet .vm-table thead th:last-child {
+  border-radius: 0 9px 9px 0;
+}
+.bolt-fleet .vm-table thead .vi {
+  display: inline-block;
+  vertical-align: -0.15em;
+  width: 1.09em;
+  height: 1.09em;
+  stroke-width: 1.96;
+  color: var(--v-focus);
+  margin-right: 0.46em;
+}
+.bolt-fleet .vm-table tbody :is(td, th) {
+  height: clamp(55px, 4.83vw, 68px);
+}
+.bolt-fleet .vm-table tbody tr + tr :is(td, th) {
+  border-top: 1px solid var(--vr-separator);
+}
+.bolt-fleet .vm-table tbody tr:hover {
+  background: light-dark(#fcfaff, #302d37);
+}
+.bolt-fleet .vm-table .vm-selected {
+  color: var(--v-focus);
+  font-weight: 700;
+}
+.bolt-fleet .vm-table thead .vm-selected {
+  background: light-dark(#eae1ff, #4b3967);
+}
+.bolt-fleet .vm-table tbody .vm-selected {
+  background: color-mix(in srgb, var(--v-focus), transparent 96.5%);
+}
+.bolt-fleet .vm-table tbody tr:last-child .vm-selected {
+  border-radius: 0 0 8px 8px;
+}
+.bolt-fleet .vm-model {
+  gap: clamp(7px, 0.78vw, 11px);
+}
+.bolt-fleet .vm-model > i {
+  width: clamp(28px, 2.53vw, 36px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--vr-separator);
+  background: var(--v-panel);
+  border-radius: 10px;
+  box-shadow: 0 2px 3px #1c0b3012;
+}
+.bolt-fleet .vm-model svg {
+  width: 60%;
+  height: 60%;
+}
+.bolt-fleet .vm-model b {
+  font-weight: 680;
+  letter-spacing: -0.01em;
+}
+.bolt-fleet .vm-model > span {
+  font-size: clamp(11px, 0.86vw, 12px);
+  font-weight: 550;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--vr-purplebg);
+  color: var(--v-focus);
+}
+.bolt-fleet .vm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: clamp(12px, 0.94vw, 13px);
+  white-space: nowrap;
+  font-weight: 600;
+  line-height: 1.4;
+  border-radius: 20px;
+  padding: 0.28em 0.81em;
+  background: light-dark(#e1f8ef, #153c32);
+  color: light-dark(#037958, #66efbe);
+}
+.bolt-fleet .vm-chip i {
+  width: 0.53em;
+  height: 0.53em;
+  border-radius: 50%;
+  background: var(--vm-green);
+}
+.bolt-fleet .vm-chip[data-health='slow'] {
+  background: light-dark(#fff2d9, #4c3717);
+  color: light-dark(#a65b02, #ffc563);
+}
+.bolt-fleet .vm-chip[data-health='slow'] i {
+  background: var(--vm-gold);
+}
+.bolt-fleet .vm-lat[data-health='slow'] b {
+  color: light-dark(#ba6a00, #ffbd51);
+}
+.bolt-fleet .vm-table td small {
+  font: inherit;
+  font-size: 0.86em;
+  margin-left: 0.08em;
+}
+.bolt-fleet .vm-table td:is(.vm-lat, .vm-mean) small {
+  color: var(--vr-mute);
+  font-weight: 450;
+  margin-left: 0.29em;
+  font-size: 0.83em;
+}
+.bolt-fleet .vm-table .vm-lat b {
+  font-weight: 650;
+}
+.bolt-fleet .vm-mean > div {
+  gap: clamp(8px, 0.85vw, 12px);
+}
+.bolt-fleet .vm-meter {
+  width: clamp(32px, 5.05vw, 69px);
+  height: 6px;
+  border-radius: 6px;
+  background: var(--vr-purplebg);
+}
+.bolt-fleet .vm-meter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #b696fd, #8d5cf9);
+  border-radius: inherit;
+}
+.bolt-fleet .fleet-route[aria-expanded='true'] .fleet-more svg {
+  transform: rotate(180deg);
+}
+.bolt-fleet .fleet-detail.vm-models {
+  margin: 0;
+  grid-column: 1/-1;
+  min-width: 0;
+  border: 1.5px solid var(--vf-active);
+  box-shadow: 1px 2px var(--vf-active);
+  padding-top: 20px;
+  border-radius: var(--vf-radius);
+  background: var(--v-panel);
+}
+.bolt-fleet .fleet-detail .vm-hd {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.bolt-fleet .fleet-focus-name {
+  font-size: 0.87em;
+}
+.bolt-fleet .fleet-detail .vm-table .vm-model {
+  gap: 6px;
+}
+.bolt-fleet .fleet-detail .vm-model b {
+  font-size: clamp(12px, 1.01vw, 14px);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.bolt-fleet .fleet-detail .vm-model i,
+.bolt-fleet .fleet-detail .vm-model span {
+  flex-shrink: 0;
+}
+.bolt-fleet .fleet-detail .vm-model i {
+  color: var(--mc, var(--vf-ink));
+  background: var(--mb, var(--v-panel));
+}
+.bolt-fleet .fleet-detail .vm-table td[data-health='down'] b {
+  color: var(--vm-red);
+}
+.bolt-fleet .fleet-detail .vm-table .vm-mean > div {
+  display: flex;
+  align-items: center;
+}
+.bolt-fleet .fleet-pagination {
+  justify-content: space-between;
+  margin-top: clamp(19px, 1.65vw, 24px);
+  font: 500 clamp(12px, 1vw, 14px)/1.5 var(--vr-font);
+  color: var(--vr-mute);
+}
+.bolt-fleet .fleet-pages {
+  gap: 7px;
+}
+.bolt-fleet .fleet-pages button {
+  border: 1px solid var(--vf-thin);
+  background: var(--v-panel);
+  border-radius: 9px;
+  color: var(--v-ink);
+  min-width: clamp(30px, 2.5vw, 35px);
+  height: clamp(30px, 2.5vw, 35px);
+  font-weight: 600;
+}
+.bolt-fleet .fleet-pages button[aria-current='page'] {
+  color: var(--vr-ever);
+  border-color: var(--vr-ever);
+  background: var(--v-pop);
+  box-shadow: 1px 1.8px var(--vr-ever);
+}
+.bolt-fleet .fleet-pages button:disabled {
+  opacity: 0.45;
+}
+.bolt-fleet .fleet-pages button:enabled:hover {
+  border-color: var(--v-focus);
+}
+.bolt-fleet .fleet-pages .vi {
+  width: 14px;
+  stroke-width: 2.3;
+}
+.bolt-fleet .fleet-pages button:first-child .vi {
+  transform: rotate(90deg);
+}
+.bolt-fleet .fleet-pages button:last-child .vi {
+  transform: rotate(-90deg);
+}
+.bolt-fleet .fleet-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 42px 10px;
+  gap: 14px;
+  border: 1px dashed var(--vf-thin);
+  background: var(--v-panel);
+  border-radius: var(--vf-radius);
+}
+.bolt-fleet .fleet-empty .vi {
+  color: var(--v-focus);
+  width: 33px;
+  height: 33px;
+}
+.bolt-fleet .fleet-empty h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--vm-text);
+  margin: 0;
+}
+.bolt-fleet .fleet-empty button {
+  background: var(--vr-purplebg);
+  color: var(--v-focus);
+  padding: 7px 12px;
+  border-radius: 8px;
+}
+/* Compact view */
+.bolt-fleet [data-display='list'] {
+  background: var(--v-panel);
+  border: 1.4px solid var(--v-line);
+  border-radius: var(--vf-radius);
+  padding: clamp(10px, 1.04vw, 15px);
+  padding-bottom: 3px;
+  box-shadow: 1.5px 2.5px var(--vr-shade);
+}
+.bolt-fleet [data-display='list'] .fleet-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.bolt-fleet [data-display='list'] .fleet-colnames,
+.bolt-fleet [data-display='list'] .fleet-route {
+  display: grid;
+  grid-template-columns: var(--vf-list);
+  grid-template-rows: auto;
+  align-items: center;
+  padding-inline: clamp(8px, 1.18vw, 18px);
+}
+.bolt-fleet [data-display='list'] .fleet-colnames {
+  font-size: clamp(12px, 0.95vw, 13.5px);
+  color: var(--vm-text);
+  font-weight: 600;
+  line-height: 1.5;
+  padding-block: 11px;
+  background: linear-gradient(178deg, var(--vm-soft), var(--vr-purplebg));
+  border-radius: 9px;
+}
+.bolt-fleet [data-display='list'] .fleet-colnames span:nth-child(3) {
+  color: var(--v-focus);
+}
+.bolt-fleet [data-display='list'] button.fleet-route {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding-block: clamp(10px, 0.92vw, 13px);
+  width: 100%;
+}
+.bolt-fleet [data-display='list'] button.fleet-route + button.fleet-route {
+  border-top: 1px solid var(--vr-separator);
+}
+.bolt-fleet [data-display='list'] button.fleet-route:hover,
+.bolt-fleet [data-display='list'] button.fleet-route[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--vr-purplebg), transparent 46%);
+  border-radius: 8px;
+}
+.bolt-fleet [data-display='list'] .fleet-route > span {
+  grid-area: auto;
+  align-self: center;
+  justify-self: stretch;
+}
+.bolt-fleet [data-display='list'] .fleet-route > .vm-chip {
+  justify-self: start;
+  margin: 0;
+}
+.bolt-fleet [data-display='list'] .fleet-route > .fleet-identity {
+  padding-right: 10px;
+  gap: 9px;
+}
+.bolt-fleet [data-display='list'] .fleet-title b {
+  font-size: clamp(13px, 1.09vw, 15.5px);
+}
+.bolt-fleet [data-display='list'] .fleet-labels {
+  gap: 3px;
+}
+.bolt-fleet [data-display='list'] .fleet-mark {
+  width: clamp(29px, 2.68vw, 39px);
+}
+.bolt-fleet [data-display='list'] .fleet-model {
+  font-size: clamp(11.5px, 0.9vw, 13px);
+}
+.bolt-fleet [data-display='list'] .fleet-metric {
+  margin: 0;
+  padding: 0;
+  gap: 0;
+}
+.bolt-fleet [data-display='list'] .fleet-metric strong {
+  font: 650 clamp(13px, 1.13vw, 16px)/1.3 var(--vr-font);
+  letter-spacing: 0;
+}
+.bolt-fleet [data-display='list'] .fleet-metric small {
+  font-size: 0.82em;
+}
+.bolt-fleet [data-display='list'] .fleet-route > .fleet-more {
+  justify-self: end;
+  align-self: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 7px;
+  background: var(--vm-soft);
+  color: var(--v-focus);
+}
+@media (720px <= width < 960px) {
+  .bolt-fleet [data-display='list'] {
+    --vf-list: 30.5% 10.5% 11.5% 11.5% 11.5% 20% 4.5%;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route > .fleet-identity {
+    gap: 6px;
+    padding-right: 6px;
+  }
+  .bolt-fleet [data-display='list'] .fleet-model {
+    gap: 4px;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route .fleet-title b {
+    font-size: 12.5px;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route .fleet-model span {
+    font-size: 11px;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route .fleet-more {
+    width: 21px;
+    height: 21px;
+  }
+}
+.bolt-fleet [data-display='list'] :is(.fleet-key, .fleet-caption, .fleet-more span),
+.bolt-fleet [data-display='list'] .fleet-metric + .fleet-metric::before {
+  display: none;
+}
+.bolt-fleet [data-display='list'] .fleet-route .vm-ribbon {
+  gap: clamp(1px, 0.126vw, 1.85px);
+  height: 20px;
+}
+.bolt-fleet [data-display='list'] .fleet-route .vm-ribbon span {
+  border-radius: 1px;
+}
+.bolt-fleet [data-display='list'] .fleet-detail {
+  box-shadow: none;
+  margin: 6px 0 12px;
+  border: 1px solid var(--vf-thin);
+  padding: 16px 12px 3px;
+}
+.bolt-fleet [data-display='list'] .fleet-detail .vm-hd {
+  margin-bottom: 12px;
+}
+.bolt-fleet [data-display='list'] .fleet-detail .vm-hd h2 {
+  font-size: 17px;
+}
+.bolt-fleet .vm-hero .fleet-totals button:focus-visible {
+  outline-offset: -4px;
+}
+
+/* Narrow layouts */
+@media (width < 720px) {
+  .bolt-fleet .vm-table,
+  .bolt-fleet .vm-table tbody {
+    display: block;
+  }
+  .bolt-fleet .vm-table :is(colgroup, thead) {
+    display: none;
+  }
+  .bolt-fleet .vm-table tbody tr {
+    display: grid;
+    align-items: center;
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: auto auto auto;
+    gap: 13px 0;
+    position: relative;
+    padding: 16px 0;
+  }
+  .bolt-fleet .vm-table tbody tr:first-child {
+    padding-top: 6px;
+  }
+  .bolt-fleet .vm-table tbody tr + tr {
+    border-top: 1px solid var(--vr-separator);
+  }
+  .bolt-fleet .vm-table tbody :is(th, td) {
+    padding: 0 !important;
+    height: auto;
+    border: none !important;
+  }
+  .bolt-fleet .vm-table tbody th {
+    grid-area: 1/1/2/5;
+  }
+  .bolt-fleet .vm-table tbody td:nth-child(2) {
+    grid-area: 1/5/2/7;
+    justify-self: end;
+  }
+  .bolt-fleet .vm-model > i {
+    width: 29px;
+  }
+  .bolt-fleet .vm-model {
+    gap: 9px;
+    font-size: 15px;
+  }
+  .bolt-fleet .vm-table td[data-title]::before {
+    content: attr(data-title);
+    display: block;
+    font: 500 clamp(11px, 2.87vw, 12px)/1.45 var(--vr-font);
+    margin-bottom: 4px;
+    color: var(--vr-mute);
+  }
+  .bolt-fleet .vm-table td[data-column] {
+    grid-column: span 2;
+    text-align: center;
+    padding: 8px 0 !important;
+    background: light-dark(#f8f8fb, #32303b);
+    font-size: 15px;
+  }
+  .bolt-fleet .vm-table tbody td.vm-selected {
+    background: var(--vr-purplebg);
+    border-radius: 0;
+  }
+  .bolt-fleet .vm-table tbody td.vm-selected::before {
+    color: var(--v-focus);
+  }
+  .bolt-fleet .vm-table tbody td[data-column='7d'] {
+    border-radius: 9px 0 0 9px;
+  }
+  .bolt-fleet .vm-table tbody td[data-column='30d'] {
+    border-radius: 0 9px 9px 0;
+  }
+  .bolt-fleet .vm-table tbody td.vm-lat {
+    grid-area: 2/1/3/4;
+  }
+  .bolt-fleet .vm-table tbody td.vm-mean {
+    grid-area: 2/4/3/7;
+    text-align: right;
+  }
+  .bolt-fleet .vm-mean > div {
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .bolt-fleet .vm-meter {
+    width: 49px;
+  }
+  .bolt-fleet .vm-table tbody td:is(.vm-mean, .vm-lat) {
+    font-size: 15px;
+  }
+}
+@media (width<1120px) {
+  .bolt-fleet .fleet-route .fleet-metric + .fleet-metric {
+    padding-left: 12px;
+  }
+  .bolt-fleet .fleet-route .fleet-identity {
+    padding-right: 54px;
+  }
+  .bolt-fleet .fleet-detail .vm-table th,
+  .bolt-fleet .fleet-detail .vm-table td {
+    padding-inline: 7px;
+  }
+  .bolt-fleet .fleet-detail .vm-model i {
+    display: none;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route .fleet-more {
+    padding: 4px;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route .fleet-metric + .fleet-metric {
+    padding-left: 0;
+  }
+}
+@media (width<960px) {
+  .bolt-fleet .vm-hero .vm-arc {
+    right: 62%;
+  }
+  .bolt-fleet .vm-hero .vm-bun {
+    right: 12%;
+  }
+  .bolt-fleet .vm-hero .vm-thunder {
+    right: 5%;
+  }
+  .bolt-fleet .fleet-detail .vm-table thead .vi {
+    display: none;
+  }
+  .bolt-fleet .fleet-detail .vm-table .vm-meter {
+    display: none;
+  }
+  .bolt-fleet .fleet-detail .vm-table :is(th, td) {
+    padding-inline: 3px;
+  }
+  .bolt-fleet [data-display='list'] .fleet-identity {
+    gap: 6px;
+  }
+  .bolt-fleet [data-display='list'] .fleet-mark {
+    width: 27px;
+  }
+  .bolt-fleet [data-display='list'] .vm-chip {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route .vm-ribbon {
+    gap: 1px;
+    height: 17px;
+  }
+}
+@media (width<800px) {
+  .bolt-fleet .fleet-totals {
+    width: 62%;
+    margin-left: 1%;
+  }
+  .bolt-fleet .fleet-totals button:not(:first-child) {
+    padding-left: 2.05vw;
+  }
+  .bolt-fleet .vm-hero .vm-art {
+    left: 60%;
+  }
+  .bolt-fleet .vm-hero .vm-bun {
+    height: 140%;
+    right: 10%;
+    top: 6%;
+  }
+  .bolt-fleet .vm-hero .vm-arc {
+    right: 66%;
+    width: 11%;
+  }
+  .bolt-fleet .vm-hero .vm-thunder {
+    right: 4%;
+    width: 10%;
+  }
+  .bolt-fleet .vm-hero .vm-curves {
+    left: 0;
+    width: 100%;
+  }
+  .bolt-fleet .fleet-switch button {
+    width: 29px;
+  }
+  .bolt-fleet .fleet-detail .vm-table :is(th, td) {
+    font-size: 12px;
+  }
+  .bolt-fleet .fleet-detail .vm-model > span {
+    font-size: 10.5px;
+    padding-inline: 3px;
+  }
+  .bolt-fleet .fleet-detail .vm-model {
+    gap: 4px;
+  }
+}
+@media (width<720px) {
+  .bolt-fleet .fleet-detail .vm-table .vm-meter {
+    display: block;
+  }
+  .bolt-fleet .fleet-detail .vm-table th,
+  .bolt-fleet .fleet-detail .vm-table td {
+    font-size: 14px;
+  }
+  .bolt-fleet .fleet-detail .vm-table td[data-title]::before {
+    font-size: 11.5px;
+  }
+  .bolt-fleet .fleet-detail .vm-table .vm-model b {
+    font-size: 14px;
+  }
+  .bolt-fleet .fleet-detail .vm-table .vm-model i {
+    display: grid;
+  }
+  .bolt-fleet .fleet-detail .vm-table .vm-model {
+    gap: 8px;
+  }
+  .bolt-fleet .fleet-filter {
+    gap: 7px;
+  }
+  .bolt-fleet .fleet-title b {
+    font-size: 14px;
+  }
+  .bolt-fleet .fleet-route .fleet-metric + .fleet-metric {
+    padding-left: 10px;
+  }
+  .bolt-fleet .fleet-totals span {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .bolt-fleet .fleet-route .fleet-more,
+  .bolt-fleet .fleet-route .fleet-caption {
+    font-size: 11.5px;
+  }
+  .bolt-fleet .vm-hero .vm-bun {
+    height: 129%;
+    top: 7%;
+  }
+  .bolt-fleet .fleet-detail.vm-models {
+    padding-inline: 13px;
+  }
+  .bolt-fleet [data-display='list'] .fleet-colnames {
+    display: none;
+  }
+  .bolt-fleet [data-display='list'] button.fleet-route {
+    display: grid;
+    grid-template-columns: 37% 23% 23% 17%;
+    grid-template-rows: auto auto;
+    row-gap: 12px;
+    padding: 14px 6px;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route > .fleet-identity {
+    grid-area: 1 / 1 / 2 / 2;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route > .fleet-trace {
+    grid-area: 2 / 1 / 3 / 4;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route > .fleet-more {
+    grid-area: 2/4/3/5;
+    justify-self: end;
+    padding: 0;
+    background: transparent;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route > .fleet-trace {
+    padding-right: 7px;
+  }
+  .bolt-fleet [data-display='list'] .fleet-more span {
+    display: block;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route > .vm-chip {
+    grid-area: 1/4/2/5;
+    justify-self: end;
+    align-self: start;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route .fleet-ping {
+    grid-area: 1/4/2/5;
+    justify-self: end;
+    align-self: end;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route .fleet-ping strong {
+    font-size: 11px;
+    gap: 2px;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route .fleet-ping strong::before {
+    content: 'Ping';
+    font-weight: 450;
+    color: var(--vr-mute);
+    margin-right: 2px;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route .fleet-key {
+    display: block;
+    font-size: 11px;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route .fleet-ping .fleet-key {
+    display: none;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route .vm-ribbon {
+    height: 14px;
+    gap: 2px;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route > .fleet-metric {
+    gap: 4px;
+  }
+}
+@media (width<635px) {
+  .bolt-fleet .fleet-area {
+    --vf-gap: 15px;
+  }
+  .bolt-fleet .fleet-search {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 12px;
+    gap: 8px;
+  }
+  .bolt-fleet .fleet-switch button {
+    width: 35px;
+  }
+  .bolt-fleet .fleet-totals {
+    width: 70%;
+    margin: 0;
+    padding-inline: 1.2%;
+  }
+  .bolt-fleet .fleet-totals button,
+  .bolt-fleet .fleet-totals button:first-child,
+  .bolt-fleet .fleet-totals button:not(:first-child) {
+    padding: 0;
+    align-items: center;
+  }
+  .bolt-fleet .fleet-totals span {
+    font-size: 11.5px;
+    gap: 4px;
+  }
+  .bolt-fleet .fleet-totals button::after {
+    height: 3px;
+    width: 60%;
+  }
+  .bolt-fleet .fleet-totals strong {
+    font-size: 31px;
+  }
+  .bolt-fleet .vm-hero .vm-art {
+    left: 69%;
+    height: 100%;
+  }
+  .bolt-fleet .vm-hero .vm-bun {
+    height: auto;
+    width: 83%;
+    top: 4%;
+    right: 3%;
+  }
+  .bolt-fleet .vm-hero .vm-thunder {
+    right: 0%;
+    top: 57%;
+    width: 13%;
+  }
+  .bolt-fleet .vm-hero .vm-arc {
+    right: 80%;
+    width: 13%;
+    top: 11%;
+  }
+  .bolt-fleet .vm-hero .vm-curves {
+    opacity: 0.65;
+  }
+  .bolt-fleet .fleet-summary .vm-hero {
+    height: clamp(103px, 18vw, 115px);
+  }
+  .bolt-fleet .fleet-title b {
+    font-size: 16px;
+  }
+  .bolt-fleet .fleet-identity {
+    gap: 10px;
+  }
+  .bolt-fleet .fleet-mark {
+    width: 39px;
+  }
+  .bolt-fleet .fleet-route .fleet-metric + .fleet-metric {
+    padding-left: 4.4vw;
+  }
+  .bolt-fleet .fleet-metric strong {
+    font-size: 22px;
+  }
+  .bolt-fleet .fleet-metric {
+    gap: 6px;
+  }
+  .bolt-fleet .fleet-route .vm-ribbon {
+    height: 19px;
+    gap: 2px;
+  }
+  .bolt-fleet .fleet-route .fleet-caption,
+  .bolt-fleet .fleet-route .fleet-more,
+  .bolt-fleet .fleet-route .fleet-key {
+    font-size: 12px;
+  }
+  .bolt-fleet .fleet-pagination {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    flex-direction: column-reverse;
+    margin-top: 19px;
+  }
+  .bolt-fleet .fleet-pages {
+    gap: 6px;
+  }
+  .bolt-fleet .fleet-pages button {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (width<540px) {
+  .bolt-fleet .fleet-totals span {
+    font-size: 12px;
+  }
+  .bolt-fleet .fleet-totals .vi {
+    display: none;
+  }
+  .bolt-fleet .fleet-totals button:not(:first-child) span::before {
+    content: '';
+    width: 6px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--sg);
+  }
+  .bolt-fleet .fleet-totals button:not(:first-child) span {
+    font-size: 0;
+    gap: 5px;
+  }
+  .bolt-fleet .fleet-totals button:not(:first-child) span::after {
+    font: 600 12px/1.35 var(--vr-font);
+    content: attr(data-short);
+  }
+  .bolt-fleet .fleet-totals {
+    width: 72%;
+  }
+  .bolt-fleet .vm-hero .vm-art {
+    left: 70%;
+  }
+  .bolt-fleet .vm-hero .vm-bun {
+    width: 96%;
+    top: 7%;
+    right: -9%;
+  }
+  .bolt-fleet .vm-hero .vm-arc {
+    right: 77%;
+  }
+  .bolt-fleet .vm-hero .vm-thunder {
+    display: none;
+  }
+  .bolt-fleet .fleet-summary .vm-hero {
+    height: clamp(88px, 22vw, 111px);
+  }
+  .bolt-fleet [data-display='list'] button.fleet-route {
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: auto auto auto;
+    row-gap: 10px;
+    padding: 13px 4px;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route > .fleet-identity {
+    grid-area: 1/1/2/3;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route > .vm-chip {
+    grid-area: 1/3/2/4;
+    align-self: center;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route > .fleet-trace {
+    grid-area: 3/1/4/4;
+    margin-right: 26px;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route > .fleet-more {
+    grid-area: 3/3/4/4;
+    align-self: center;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route .fleet-more span {
+    display: none;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route > .fleet-ping {
+    grid-area: 2/3/3/4;
+    justify-self: start;
+    align-self: center;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route .fleet-ping strong {
+    font-size: 13px;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route .fleet-ping strong::before {
+    content: none;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route .fleet-ping .fleet-key {
+    display: block;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route > .fleet-availability {
+    grid-area: 2/1/3/2;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route > .fleet-latency {
+    grid-area: 2/2/3/3;
+  }
+  .bolt-fleet [data-display='list'] .fleet-route .vm-ribbon {
+    gap: 1.6px;
+  }
+}
+@media (width<380px) {
+  .bolt-fleet .fleet-totals span {
+    font-size: 11px;
+  }
+  .bolt-fleet .fleet-totals button:not(:first-child) span::after {
+    font-size: 11px;
+  }
+  .bolt-fleet .fleet-totals strong {
+    font-size: 27px;
+  }
+  .bolt-fleet .fleet-route .fleet-metric + .fleet-metric {
+    padding-left: 3.4vw;
+  }
+  .bolt-fleet .fleet-model {
+    font-size: 11.5px;
+  }
+  .bolt-fleet .fleet-metric strong {
+    font-size: 19px;
+  }
+  .bolt-fleet .fleet-identity {
+    gap: 8px;
+  }
+  .bolt-fleet .fleet-title b {
+    font-size: 14.5px;
+  }
+  .bolt-fleet .fleet-mark {
+    width: 35px;
+  }
+  .bolt-fleet .fleet-route .fleet-key {
+    font-size: 11px;
+  }
+  .bolt-fleet .fleet-route .vm-ribbon {
+    gap: 1.5px;
+  }
+  .bolt-fleet .fleet-detail .vm-table .vm-model i {
+    display: none;
+  }
+  .bolt-fleet .fleet-detail .vm-table .vm-model b {
+    font-size: 12px;
+  }
+  .bolt-fleet .fleet-detail .vm-table .vm-model {
+    gap: 4px;
+  }
+}
+@media (pointer: coarse) {
+  .bolt-fleet .fleet-filter {
+    --vf-ctl: 43px;
+  }
+  .bolt-fleet .fleet-pages button {
+    height: 39px;
+    min-width: 35px;
+  }
+}
+.bolt-fleet:lang(en) .fleet-route .fleet-identity {
+  padding-right: 95px;
+}
+.bolt-fleet:lang(en) [data-display='list'] .fleet-route .fleet-identity {
+  padding-right: 8px;
+}
+.bolt-fleet:lang(en) :is(.vm-table thead th, .fleet-key) {
+  white-space: normal;
+}
+.bolt-fleet:lang(en) .vm-table thead .vi {
+  display: none;
+}
+@media (width<1100px) {
+  .bolt-fleet:lang(en) .vm-chip {
+    font-size: 11px;
+    gap: 3px;
+    padding-inline: 5px;
+  }
+}
+@media (width<720px) {
+  .bolt-fleet:lang(en) .fleet-totals {
+    width: 72%;
+  }
+  .bolt-fleet:lang(en) .fleet-totals .vi {
+    display: none;
+  }
+  .bolt-fleet:lang(en) .vm-hero .vm-art {
+    left: 69%;
+  }
+}
+@media (width<540px) {
+  .bolt-fleet:lang(en) .fleet-totals {
+    width: 100%;
+  }
+  .bolt-fleet:lang(en) .vm-hero .vm-art {
+    display: none;
+  }
+  .bolt-fleet:lang(en) .fleet-totals button span::before {
+    display: none;
+  }
+  .bolt-fleet:lang(en) .fleet-totals button:not(:first-child) span::after,
+  .bolt-fleet:lang(en) .fleet-totals span {
+    font-size: 10.5px;
+  }
+  .bolt-fleet:lang(en) .fleet-totals button:first-child span {
+    font-size: 0;
+  }
+  .bolt-fleet:lang(en) .fleet-totals button:first-child span::after {
+    content: attr(data-short);
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bolt-fleet button.fleet-route,
+  .bolt-fleet .vm-ribbon span {
+    transition: none;
+    transform: none !important;
+  }
+}

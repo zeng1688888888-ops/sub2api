@@ -47,6 +47,34 @@ describe('DataTable', () => {
     localStorage.clear()
   })
 
+  it('preserves selection and server-side sort when a page switches between cards and a table', async () => {
+    const wrapper = mount(DataTable, {
+      props: {
+        columns: [{ key: 'name', label: 'Name', sortable: true }],
+        data: [{ id: 7, name: 'Test' }],
+        rowKey: 'id',
+        selectable: true,
+        selectedKeys: [7],
+        defaultSortKey: 'name',
+        serverSideSort: true
+      },
+      slots: {
+        'mobile-sort': '<template #mobile-sort="{ sortKey, sortOrder, sort }"><button @click="sort(sortKey)">{{ sortOrder }}</button></template>'
+      }
+    })
+
+    expect(wrapper.find('table').exists()).toBe(true)
+    await wrapper.setProps({ forceCards: true })
+    expect(wrapper.find('table').exists()).toBe(false)
+    expect(wrapper.get('[data-test="select-row"]').element).toHaveProperty('checked', true)
+    await wrapper.get('button').trigger('click')
+    expect(wrapper.emitted('sort')).toEqual([['name', 'desc']])
+    expect(wrapper.get('button').text()).toBe('desc')
+    await wrapper.setProps({ forceCards: false })
+    expect(wrapper.get('th[aria-sort]').attributes('aria-sort')).toBe('descending')
+    expect(wrapper.get('[data-test="select-row"]').element).toHaveProperty('checked', true)
+  })
+
   it('renders paired sort arrows and highlights the active direction', async () => {
     const wrapper = mount(DataTable, {
       props: {

@@ -536,6 +536,7 @@ const routes: RouteRecordRaw[] = [
       descriptionKey: 'admin.subscriptions.description'
     }
   },
+  { path: '/admin/token-guard-v2', name: 'AdminTokenGuardV2', component: () => import('@/views/admin/ops/TokenGuardV2View.vue'), meta: { requiresAuth: true, requiresAdmin: true, title: 'Credential Operations', titleKey: 'tokenGuardV2.title', descriptionKey: 'tokenGuardV2.description' } },
   {
     path: '/admin/accounts',
     name: 'AdminAccounts',
@@ -546,6 +547,17 @@ const routes: RouteRecordRaw[] = [
       title: 'Account Management',
       titleKey: 'admin.accounts.title',
       descriptionKey: 'admin.accounts.description'
+    }
+  },
+  {
+    path: '/admin/accounts/gpt-authorization',
+    name: 'AdminGPTAuthorization',
+    component: () => import('@/views/admin/ops/GPTAuthorizationView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'GPT Automatic Authorization',
+      titleKey: 'openaiRelogin.navigation.workspace'
     }
   },
   {

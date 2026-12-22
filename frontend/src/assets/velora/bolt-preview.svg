@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 200">
+  <defs>
+    <pattern id="checks" width="24" height="24" patternUnits="userSpaceOnUse">
+      <rect width="24" height="24" fill="#fffdf4"/>
+      <path fill="#19171b" d="M0 0h12v12H0zm12 12h12v12H12z"/>
+    </pattern>
+  </defs>
+  <g stroke="#19171b" stroke-width="2" stroke-linejoin="round">
+    <ellipse cx="174" cy="112" rx="147" ry="78" transform="rotate(-24 174 112)" fill="#c2a4ff"/>
+    <ellipse cx="174" cy="109" rx="184" ry="51" transform="rotate(-22 174 109)" fill="none" stroke-width="1.2"/>
+    <path transform="rotate(-14 170 124)" fill="url(#checks)" d="M-30 108h400v36H-30z"/>
+    <path fill="#d7ff32" stroke-width="2.6" d="M45 27L20 72l23-5-7 32 37-51-23 6 18-30Z"/>
+    <path fill="#fffdf4" d="M281 17q1 17 16 18-15 1-16 18-1-17-16-18 15-1 16-18Zm24 27q1 10 9 11-8 1-9 11-1-10-9-11 8-1 9-11Z"/>
+    <g transform="translate(303 148) rotate(16) scale(.92)" stroke-width="2.5">
+      <circle cx="1" cy="2" r="25" fill="#19171b"/>
+      <circle r="25" fill="#ffde43"/>
+      <path d="M-6.5-11v6m13-6v6" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M-16 3q16 23 32 0" fill="none"/>
+      <path d="M-19 5l6-4m26 0 6 4"/>
+    </g>
+  </g>
+</svg>

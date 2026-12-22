@@ -8,6 +8,7 @@ const messages: Record<string, string> = {
   'dates.today': 'Today',
   'dates.yesterday': 'Yesterday',
   'dates.last24Hours': 'Last 24 Hours',
+  'dates.sinceYesterday': 'Since yesterday',
   'dates.last7Days': 'Last 7 Days',
   'dates.last14Days': 'Last 14 Days',
   'dates.last30Days': 'Last 30 Days',
@@ -51,6 +52,23 @@ describe('DateRangePicker', () => {
     })
 
     expect(wrapper.text()).toContain('Last 24 Hours')
+  })
+
+  it('labels a date-only range consistently without changing the queried dates', async () => {
+    const now = new Date()
+    const startDate = formatLocalDate(new Date(now.getTime() - 86400000))
+    const endDate = formatLocalDate(now)
+    const wrapper = mount(DateRangePicker, {
+      props: { startDate, endDate, calendarDaysOnly: true },
+      global: { stubs: { Icon: true } }
+    })
+    const trigger = wrapper.get('.date-picker-trigger')
+    expect(trigger.text()).toBe('Since yesterday')
+    await trigger.trigger('click')
+    expect(wrapper.get('.date-picker-preset-active').text()).toBe('Since yesterday')
+    await wrapper.get('.date-picker-apply').trigger('click')
+    expect(wrapper.emitted('change')?.[0][0]).toEqual({ startDate, endDate, preset: 'last24Hours' })
+    wrapper.unmount()
   })
 
   it('emits range updates with last24Hours preset when applied', async () => {

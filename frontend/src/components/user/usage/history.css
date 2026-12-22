@@ -1,0 +1,302 @@
+.usage-heading, .usage-heading h2, .usage-heading .range-actions,
+.bolt-history .history-switch, .bolt-history .log-control {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.usage-heading {
+  width: 100%;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 10;
+}
+.usage-heading h2 { font-size: clamp(22px,1.78vw,30px); font-weight: 800; letter-spacing: -.025em; gap: 12px; }
+.usage-heading h2 span {
+  display: grid;
+  place-items: center;
+  height: 1.35em;
+  width: 1.35em;
+  border-radius: 8px;
+  color: #19191d;
+  background: var(--v-pop);
+  border: 1.5px solid;
+  box-shadow: 1.5px 2px;
+  transform: rotate(-8deg);
+}
+.usage-heading h2 span svg { width: .9em; height: .9em; }
+.usage-heading h2 > svg { width: .92em; align-self: flex-start; margin-left: -.3em; }
+.usage-heading .range-actions { margin-left: auto; min-width: 0; }
+.usage-heading .range-label, .history-heading-title p { color: color-mix(in srgb,var(--v-ink) 68%, var(--v-panel)); font-size: 13px; }
+.history-heading-title p { margin-top: 4px; }
+.usage-heading .range-actions > div { min-width: 0; }
+.usage-heading .bolt-toggle { flex-shrink: 0; }
+.usage-heading .refresh { width: 36px; padding: 0; }
+.usage-heading .export { background: #19191d; color: white; box-shadow: 1px 2px #101014; }
+.usage-heading .export:hover { background: #383541; }
+.usage-heading .export svg { color: var(--v-pop); }
+.bolt-history { --spend: #00825c; display: grid; grid-template-columns: minmax(0,1fr); gap: var(--gap); }
+.dark .bolt-history { --spend: #75edc0; }
+.dark .bolt-history .model-icon path[fill="#000000"] { fill: currentColor; }
+.bolt-history.bolt-dashboard > .bolt-grid { margin-top: 0; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.bolt-history .distribution { min-height: 0; }
+.bolt-history .bolt-panel, .bolt-history .history-logs { padding: calc(var(--inset) * .84) var(--inset); }
+.bolt-history .bolt-head { flex-wrap: wrap; }
+.bolt-history .history-switch {
+  background: var(--v-panel);
+  padding: 3px;
+  border-radius: 9px;
+  gap: 2px;
+  border: 1px solid var(--v-line);
+}
+.bolt-history .history-switch button {
+  height: 26px;
+  padding-inline: clamp(10px,.94vw,16px);
+  font-size: clamp(12px,.92vw,14px);
+  font-weight: 650;
+  color: var(--mute);
+  border-radius: 5px;
+}
+.bolt-history .history-switch button[aria-pressed=true] { background: var(--v-ink); color: var(--v-panel); }
+.bolt-history .history-switch button[aria-pressed=false]:hover { box-shadow: inset 0 0 0 1px var(--mute); }
+.bolt-history .history-empty { flex: 1; display: grid; place-items: center; font-size: var(--body); }
+.bolt-history .history-logs {
+  --control-line: color-mix(in srgb, var(--mute) 21%, var(--v-panel));
+  min-width: 0;
+  container-type: inline-size;
+}
+.bolt-history .history-toolbar {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.bolt-history .logs-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--title);
+  font-weight: 750;
+  margin-right: auto;
+}
+.bolt-history .logs-title svg {
+  width: 1.68em;
+  padding: .28em;
+  border-radius: 9px;
+  color: #19191d;
+  background: var(--v-pop);
+  border: 1.5px solid;
+  box-shadow: 1px 1.5px;
+  transform: rotate(-6deg);
+}
+.bolt-history .logs-title span {
+  font: 700 12px/1 Arial,sans-serif;
+  color: var(--v-focus);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--v-soft) 55%, var(--v-panel));
+  padding: 5px 9px;
+}
+.bolt-history .log-actions { gap: 8px; width: auto; margin-left: auto; }
+.bolt-history .log-control {
+  justify-content: center;
+  height: 35px;
+  padding: 0 12px;
+  border: 1px solid var(--control-line);
+  border-radius: 9px;
+  background: var(--v-panel);
+  color: var(--v-ink);
+  font-size: 13px;
+  font-weight: 600;
+  gap: 6px;
+  white-space: nowrap;
+}
+.bolt-history .log-control:is(:hover,.filtered,[aria-expanded=true]) {
+  border-color: var(--v-focus);
+  color: var(--v-focus);
+  background: color-mix(in srgb,var(--v-soft) 40%,var(--v-panel));
+}
+.bolt-history .filter-toggle[aria-expanded=true] { background: #211f27; border-color: var(--v-line); color: white; }
+.bolt-history .filter-toggle[aria-expanded=true] svg { color: var(--v-pop); }
+.bolt-history .filter-toggle.filtered::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.bolt-history .log-columns {
+  width: 206px;
+  padding: 5px;
+  background: var(--v-panel);
+  border: 1px solid var(--v-line);
+  border-radius: 12px;
+  box-shadow: 2px 3px var(--v-line);
+  scrollbar-width: none;
+}
+.bolt-history .log-columns::-webkit-scrollbar { display: none; }
+.bolt-history .log-columns button { color: var(--v-ink); padding: 7px 11px; border-radius: 7px; font-size: 13px; }
+.bolt-history .log-columns button:first-child { color: var(--v-focus); border-radius: 0; border-color: var(--rule); }
+.bolt-history .log-columns button:is(:focus-visible,:hover) { background: var(--tint); }
+.bolt-history .log-fields {
+  order: 1;
+  flex: 1 0 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: clamp(7px, .72cqw, 12px);
+  --field-height: 60px;
+  --field-inset: clamp(9px, .75cqw, 14px);
+  --field-icon: clamp(28px, 2.3cqw, 36px);
+  --field-font: clamp(12px, .97cqw, 14px);
+  --field-surface: linear-gradient(170deg, var(--v-panel) 30%, color-mix(in srgb, var(--tint) 72%, var(--v-panel)));
+  --field-shadow: inset 0 1px #ffffff80, 0 2px 0 #1f18320a, 0 3px 6px #1f183207;
+}
+.dark .bolt-history .log-fields {
+  --field-surface: linear-gradient(170deg, var(--tint), color-mix(in srgb, var(--v-panel) 85%, var(--tint)));
+  --field-shadow: inset 0 1px #ffffff0d, 0 2px 0 #10101440, 0 3px 6px #10101420;
+}
+.bolt-history .history-toolbar:not(.filters-open) .log-fields { display: none; }
+.bolt-history .log-fields > div {
+  position: relative;
+  min-width: 0;
+  width: auto;
+  --text-inset: var(--field-inset);
+}
+.bolt-history .log-fields > div:has(> .input-label svg) {
+  --text-inset: calc(var(--field-inset) + var(--field-icon) + clamp(8px, .7cqw, 11px));
+}
+.bolt-history .log-fields .input-label {
+  position: absolute;
+  inset: 0 24px 0 0;
+  z-index: 1;
+  pointer-events: none;
+  margin: 0;
+  padding: calc(var(--field-height) / 2 - 19px) 0 0 calc(var(--text-inset) + 1px);
+  color: var(--mute);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bolt-history .log-fields .input-label svg {
+  position: absolute;
+  left: var(--field-inset);
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--field-icon);
+  height: var(--field-icon);
+  padding: calc(var(--field-icon) * .215);
+  border-radius: 30%;
+  color: var(--v-focus);
+  stroke-width: 1.85;
+  background: color-mix(in srgb, var(--v-soft) 61%, var(--v-panel));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 9%, transparent);
+}
+.bolt-history .log-fields .select-trigger {
+  height: var(--field-height);
+  padding: 0 var(--field-inset) 0 var(--text-inset);
+  border: 1px solid var(--control-line);
+  border-radius: 12px;
+  color: var(--v-ink);
+  background: var(--field-surface);
+  box-shadow: var(--field-shadow);
+  gap: 4px;
+  font-size: var(--field-font);
+  font-weight: 650;
+  transition: box-shadow .16s, border-color .16s, color .16s;
+}
+.bolt-history .log-fields .select-value { padding-top: 18px; }
+.bolt-history .log-fields .select-icon { color: var(--mute); }
+.bolt-history .log-fields .select-icon svg { width: 14px; height: 14px; stroke-width: 2; }
+.bolt-history .log-fields .select-trigger:hover {
+  border-color: color-mix(in srgb, var(--v-focus) 52%, var(--rule));
+  box-shadow: var(--field-shadow), 0 3px 10px #7240c513;
+}
+.bolt-history .log-fields .field-active .select-trigger {
+  color: var(--v-focus);
+  border-color: color-mix(in srgb, var(--v-focus) 56%, var(--v-panel));
+  background: color-mix(in srgb, var(--v-soft) 38%, var(--v-panel));
+}
+.bolt-history .log-fields .select-trigger:is(:focus-visible,[aria-expanded=true]) {
+  border-color: var(--v-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--v-focus) 15%, transparent);
+}
+.bolt-history .log-fields > div:is(.field-active,:focus-within) :is(.input-label,.select-icon) { color: var(--v-focus); }
+.bolt-history .log-fields :where(.field-active) .input-label svg { background: var(--v-focus); color: var(--v-panel); }
+/* Keep the whole row compact when two, four or seven columns leave less than 155px per filter. */
+@container (width < 320px) or (570px <= width < 640px) or (956px <= width < 1130px) {
+  .bolt-history .log-fields > div:has(> .input-label svg) { --text-inset: var(--field-inset); }
+  .bolt-history .log-fields .input-label { font-size: 11px; }
+  .bolt-history .log-fields .input-label svg {
+    position: static;
+    display: inline-block;
+    vertical-align: -2px;
+    margin-right: 4px;
+    transform: none;
+    width: 13px;
+    height: 13px;
+    padding: 0;
+    border-radius: 3px;
+    color: var(--v-focus);
+    background: transparent;
+    box-shadow: none;
+  }
+}
+.bolt-history .log-pagination { flex-wrap: wrap; padding: 15px 0 0; background: transparent; border: 0; }
+.bolt-history .log-pagination > div { flex-wrap: wrap; gap: 10px; }
+.bolt-history .log-pagination button[aria-current=page] { background: var(--v-pop); border-color: #19191d; color: #19191d; }
+.bolt-history .log-pagination button { font-size: 12px; }
+@container (width < 956px) {
+  .bolt-history .log-fields {
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    --field-icon: clamp(28px, 4cqw, 34px);
+    --field-font: clamp(12px, 1.8cqw, 14px);
+  }
+}
+@container (570px <= width < 956px) {
+  .bolt-history .log-fields > div:nth-child(7) { grid-column: span 2; }
+  .bolt-history .log-fields:has(> div:nth-child(6):last-child) { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@container (width < 690px) {
+  .bolt-history .history-toolbar { gap: 9px; }
+  .bolt-history .log-fields { --field-height: 54px; }
+  .bolt-history .log-fields .input-label { font-size: 11px; }
+  .bolt-history .log-control { padding-inline: 8px; }
+  .bolt-history .settings-label { display: none; }
+  .bolt-history .logs-title { font-size: 15px; gap: 5px; }
+  .bolt-history .log-actions { gap: 6px; }
+  .bolt-history .log-pagination > div > div { flex-wrap: wrap; }
+}
+@container (width < 570px) {
+  .bolt-history .log-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .bolt-history .log-fields > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@container (width < 420px) {
+  .bolt-history .logs-title span { font-size: 11px; padding: 4px 6px; }
+}
+@container (width < 330px) {
+  .bolt-history .log-control { padding-inline: 6px; height: 32px; gap: 4px; font-size: 12px; }
+  .bolt-history .log-control.reset span { display: none; }
+  .bolt-history .log-actions { gap: 4px; }
+  .bolt-history .history-toolbar { column-gap: 5px; }
+}
+@media (max-width: 1100px) {
+  .bolt-history { --inset: 15px; }
+  .bolt-history .history-switch button { padding-inline: 9px; }
+}
+@media (max-width: 899px) {
+  .bolt-history.bolt-dashboard > .bolt-grid { grid-template-columns: minmax(0,1fr); }
+  .usage-heading .range-label { display: none; }
+}
+@media (max-width: 740px) {
+  .bolt-history .history-trend { min-height: 275px; }
+  .bolt-history .history-switch button { padding-inline: 7px; font-size: 11.5px; }
+  .usage-heading h2 > svg { display: none; }
+}
+@media (max-width: 550px) {
+  .bolt-history { --gap: 12px; --inset: 12px; --title: 15px; --v-radius: 13px; }
+  .usage-heading h2 { font-size: 19px; gap: 8px; }
+  .usage-heading .range-actions { gap: 6px; }
+  .usage-heading .export span { display: none; }
+  .usage-heading .bolt-toggle { height: 34px; width: 34px; padding: 0; }
+  .usage-heading .range-actions .date-picker-trigger { height: 34px; gap: 5px; padding-inline: 7px; font-size: 12px; }
+}
+@media (max-width: 370px) {
+  .usage-heading h2 { font-size: 17px; }
+}

@@ -11,6 +11,9 @@ import (
 
 // ProvideAdminHandlers creates the AdminHandlers struct
 func ProvideAdminHandlers(
+	relogin *admin.OpenAIReloginHandler,
+	reauth *admin.OpenAIOAuthReauthHandler,
+	guard *admin.AccountTokenGuardV2Handler,
 	dashboardHandler *admin.DashboardHandler,
 	userHandler *admin.UserHandler,
 	groupHandler *admin.GroupHandler,
@@ -57,6 +60,9 @@ func ProvideAdminHandlers(
 	accountHandler.SetOpenCodeGoUsageService(opencodeGoUsage)
 	accountHandler.SetClaudeResetCreditService(claudeResetCredits)
 	return &AdminHandlers{
+		OpenAIRelogin:          relogin,
+		OpenAIOAuthReauth:      reauth,
+		AccountTokenGuardV2:    guard,
 		Dashboard:              dashboardHandler,
 		User:                   userHandler,
 		Group:                  groupHandler,
@@ -237,6 +243,9 @@ func ProvideHandlers(
 
 // ProviderSet is the Wire provider set for all handlers
 var ProviderSet = wire.NewSet(
+	admin.NewOpenAIReloginHandler,
+	admin.NewOpenAIOAuthReauthHandler,
+	admin.NewAccountTokenGuardV2Handler,
 	// Top-level handlers
 	NewAuthHandler,
 	NewUserHandler,

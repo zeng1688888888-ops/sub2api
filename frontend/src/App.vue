@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { setAdminAppearance, themeLogo } from '@/composables/appearance'
 import { RouterView, useRouter, useRoute } from 'vue-router'
 import { computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import Toast from '@/components/common/Toast.vue'
@@ -21,24 +22,29 @@ const announcementStore = useAnnouncementStore()
 const adminComplianceStore = useAdminComplianceStore()
 const adminSettingsStore = useAdminSettingsStore()
 
+const customMenuItems = computed(() => [
+  ...(appStore.cachedPublicSettings?.custom_menu_items ?? []),
+  ...(authStore.isAdmin ? adminSettingsStore.customMenuItems : []),
+])
+
+// Custom pages share one route, but an admin-only entry belongs to the admin UI.
+const adminRoute = computed(() => {
+  if (route.meta.requiresAdmin === true) return true
+  if (route.name !== 'CustomPage' || !authStore.isAdmin) return false
+  return customMenuItems.value.find(item => item.id === route.params.id)?.visibility === 'admin'
+})
+watch(adminRoute, setAdminAppearance, { immediate: true, flush: 'sync' })
+
 function updateDocumentTitle() {
-  const customMenuItems = [
-    ...(appStore.cachedPublicSettings?.custom_menu_items ?? []),
-    ...(authStore.isAdmin ? adminSettingsStore.customMenuItems : []),
-  ]
-  document.title = resolveRouteDocumentTitle(route, appStore.siteName, customMenuItems, {
+  document.title = resolveRouteDocumentTitle(route, appStore.siteName, customMenuItems.value, {
     billingMode: resolveSiteBillingMode(appStore.cachedPublicSettings),
   })
 }
 
 // Watch for site settings changes and update favicon/title
 watch(
-  () => appStore.siteLogo,
-  (newLogo) => {
-    if (newLogo) {
-      updateFavicon(newLogo)
-    }
-  },
+  () => appStore.siteLogo || themeLogo.value,
+  (logo) => updateFavicon(logo),
   { immediate: true }
 )
 

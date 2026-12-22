@@ -866,6 +866,9 @@ func ProvideAPIKeyService(
 
 // ProviderSet is the Wire provider set for all services
 var ProviderSet = wire.NewSet(
+	ProvideOpenAIOAuthReauthService,
+	NewOpenAIReloginService,
+	ProvideAccountTokenGuardV2Service,
 	// Core services
 	ProvideAuthService,
 	NewPasskeyService,
@@ -1104,4 +1107,20 @@ func ProvideClaudeResetCreditService(accounts AccountRepository, tokens *ClaudeT
 	s := NewClaudeResetCreditService(accounts, tokens, proxies, settings)
 	s.ConfigureRedemption(idem, locks)
 	return s
+}
+
+func ProvideOpenAIOAuthReauthService(repo OpenAIOAuthReauthRepository, adminService AdminService, accountRepo AccountRepository, oauth *OpenAIOAuthService, encryptor OpenAICredentialEncryptor, cfg *config.Config, invalidator TokenCacheInvalidator, blocker AccountRuntimeBlocker, info BuildInfo, settings SettingRepository) *OpenAIOAuthReauthService {
+	updater, _ := accountRepo.(OpenAIOAuthReauthCredentialUpdater)
+	svc := NewOpenAIOAuthReauthService(repo, adminService, updater, oauth, encryptor, cfg != nil && cfg.Totp.EncryptionKeyConfigured, invalidator, blocker)
+	svc.settings = settings
+	svc.configureWorker(cfg, info)
+	return svc
+}
+func ProvideAccountTokenGuardV2Service(repo AccountTokenGuardV2Repository, settings SettingRepository, admin AdminService, gateway *OpenAIGatewayService, reauth *OpenAIOAuthReauthService) *AccountTokenGuardV2Service {
+	svc := NewAccountTokenGuardV2Service(repo, settings, admin, gateway, reauth)
+	if recorder, ok := repo.(CredentialOperationRefreshRecorder); ok {
+		reauth.oauth.SetRefreshFailureRecorder(recorder)
+	}
+	svc.Start()
+	return svc
 }

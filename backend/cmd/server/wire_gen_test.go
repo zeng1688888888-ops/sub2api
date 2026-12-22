@@ -50,8 +50,12 @@ func TestProvideCleanup_WithMinimalDependencies_NoPanic(t *testing.T) {
 	idempotencyCleanupSvc := service.NewIdempotencyCleanupService(nil, cfg)
 	schedulerSnapshotSvc := service.NewSchedulerSnapshotService(nil, nil, nil, nil, cfg)
 	opsSystemLogSinkSvc := service.NewOpsSystemLogSink(nil)
+	reloginSvc := service.NewOpenAIReloginService(nil)
+	guardSvc := service.NewAccountTokenGuardV2Service(nil, nil, nil, nil, nil)
 
 	cleanup := provideCleanup(
+		reloginSvc,
+		guardSvc,
 		nil, // entClient
 		nil, // redis
 		&service.OpsMetricsCollector{},

@@ -5,6 +5,8 @@ import UsageView from '../UsageView.vue'
 import Select, { type SelectOption } from '@/components/common/Select.vue'
 import DateRangePicker from '@/components/common/DateRangePicker.vue'
 import UsageTable from '@/components/admin/usage/UsageTable.vue'
+import BoltHistoryStats from '@/components/user/usage/BoltHistoryStats.vue'
+import { selectSkin } from '@/composables/appearance'
 
 const {
   query,
@@ -55,6 +57,8 @@ const messages: Record<string, string> = {
   'usage.errors.allKeys': 'All API Keys',
   'usage.tabs.usage': 'Usage records',
   'usage.tabs.errors': 'Error records',
+  'usage.tabs.ranking': 'User Ranking',
+  'usage.history.details': 'Request details',
   'usage.apiKeyFilter': 'API Key',
   'usage.model': 'Model',
   'usage.type': 'Type',
@@ -115,7 +119,7 @@ vi.mock('vue-i18n', async () => {
   }
 })
 
-const simpleStub = { template: '<div><slot /></div>' }
+const simpleStub = { template: '<div><slot name="heading" /><slot /></div>' }
 const chartStub = { template: '<div />' }
 
 const usageLog = {
@@ -150,7 +154,7 @@ const usageLog = {
   native_compaction_v2: false,
 }
 
-function mountUsageView() {
+function mountUsageView({ realTable = false } = {}) {
   return mount(UsageView, {
     global: {
       stubs: {
@@ -160,7 +164,8 @@ function mountUsageView() {
         DateRangePicker: true,
         Icon: true,
         UsageStatsCards: { name: 'UsageStatsCards', props: ['stats'], template: '<div />' },
-        UsageTable: { ...chartStub, props: ['columns'] },
+        UsageTable: realTable ? false : { ...chartStub, props: ['columns'] },
+        ...(realTable ? { Teleport: true, ModelIcon: true, IpGeoCell: true } : {}),
         UserErrorRequestsTable: { name: 'UserErrorRequestsTable', props: ['rows', 'total', 'loading'], template: '<div />' },
         ModelDistributionChart: chartStub,
         GroupDistributionChart: chartStub,
@@ -217,10 +222,36 @@ describe('user UsageView', () => {
     getAvailable.mockResolvedValue([{ id: 1, name: 'default' }])
   })
 
+  it.each(['bolt', 'drift', 'classic'] as const)('limits %s history to the original user fields by default', async skin => {
+    appStoreState.cachedPublicSettings = { allow_user_view_error_requests: false }
+    selectSkin(skin)
+    const wrapper = mountUsageView()
+    try {
+      await flushPromises()
+      expect(wrapper.text()).not.toContain('Error records')
+      expect(wrapper.text()).not.toContain('User Ranking')
+      expect(wrapper.findComponent({ name: 'UserErrorRequestsTable' }).exists()).toBe(false)
+      expect(listMyErrorRequests).not.toHaveBeenCalled()
+      if (skin === 'bolt') expect(wrapper.get('.logs-title').text()).toContain('Request details')
+      const columns = wrapper.getComponent(UsageTable).props('columns').map(column => column.key)
+      expect(columns).toEqual([
+        'api_key', 'model', 'reasoning_effort', 'endpoint', 'ip_address', 'group',
+        'stream', 'billing_mode', 'tokens', 'cost', 'latency', 'created_at',
+      ])
+      await wrapper.get('[data-testid="usage-column-settings"]').trigger('click')
+      const toggles = wrapper.findAll('[data-testid^="usage-column-toggle-"]').map(button => button.attributes('data-testid'))
+      expect(toggles).toEqual([...columns.slice(0, -1), 'user_agent'].map(key => 'usage-column-toggle-' + key))
+    } finally {
+      wrapper.unmount()
+      selectSkin('bolt')
+      appStoreState.cachedPublicSettings = { allow_user_view_error_requests: true }
+    }
+  })
+
   it('invalidates the summary when the key changes and recovers on refresh', async () => {
     const wrapper = mountUsageView()
     await flushPromises()
-    const cards = () => wrapper.findComponent({ name: 'UsageStatsCards' })
+    const cards = () => wrapper.findComponent(BoltHistoryStats)
     expect(cards().props('stats').total_actual_cost).toBe(0.08)
 
     let rejectStats!: (error: Error) => void
@@ -237,7 +268,7 @@ describe('user UsageView', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('usage.statsUnavailable')
     getStats.mockResolvedValueOnce({ total_actual_cost: 0 })
-    await wrapper.findAll('button').find((button) => button.text() === 'Refresh')!.trigger('click')
+    await wrapper.get('button[aria-label="Refresh"]').trigger('click')
     await flushPromises()
     expect(cards().props('stats').total_actual_cost).toBe(0)
     wrapper.unmount()
@@ -286,6 +317,211 @@ describe('user UsageView', () => {
     expect(list).toHaveBeenCalledTimes(1)
     expect(list).toHaveBeenCalledWith(1, 100)
     expect(getAvailable).toHaveBeenCalled()
+  })
+
+  it('keeps administrator fields out of Bolt rows, expanded details and pricing tooltips', async () => {
+    const row = {
+      ...usageLog, user_id: 5, user: { username: 'private-user' }, account_id: 8,
+      upstream_model: 'private-model', model_mapping_chain: 'gpt-5.4→private-model', upstream_endpoint: '/private-endpoint',
+      upstream_reasoning_effort: 'low', upstream_response_model: 'private-response', upstream_model_mismatch: true,
+      group: { name: 'Team' }, group_id: 2, inbound_endpoint: '/v1/responses',
+      reasoning_effort: 'high', response_model: 'gpt-5.4-final', user_agent: 'demo-client/1.0',
+      account_rate_multiplier: 3, account_stats_cost: 9, actual_cost: 0.01, total_cost: 0.02, rate_multiplier: 0.5,
+      input_tokens: 12000, output_tokens: 300, cache_creation_tokens: 0, cache_read_tokens: 24000,
+      first_token_ms: 1800, duration_ms: 10000,
+    }
+    query.mockResolvedValueOnce({ items: [row], total: 1, pages: 1 })
+    const wrapper = mountUsageView({ realTable: true })
+    try {
+      await flushPromises()
+      const summary = wrapper.get('.history-table .summary')
+      expect(wrapper.find('.col-user, .col-account').exists()).toBe(false)
+      expect(summary.get('[data-testid="reasoning-effort-cell"]').text().toLowerCase()).not.toContain('low')
+      expect(summary.get('.col-api_key').text()).toContain('demo-key')
+      expect(summary.get('.col-group').text()).toContain('Team')
+      expect(wrapper.get('th.col-model').text()).toBe('Model')
+      expect(wrapper.find('th.col-endpoint').exists()).toBe(false)
+      expect(summary.get('.col-model .endpoint').text()).toBe('/v1/responses')
+      expect(summary.get('.col-model').text()).toContain('gpt-5.4-final')
+      expect(summary.get('.col-reasoning_effort').text().toLowerCase()).toContain('high')
+      expect(summary.get('.col-ip_address').text()).toContain('203.0.113.10')
+      expect(summary.get('.col-billing_mode').text()).toContain('Token')
+      expect(summary.find('.col-latency + .col-created_at + .col-ip_address + .expand').exists()).toBe(true)
+      expect(summary.get('.col-tokens').text()).toContain('12,000')
+      expect(summary.get('.col-tokens').text()).toContain('300')
+      expect(summary.get('.col-tokens').text()).toContain('24.0K')
+      expect(summary.get('.col-cost').text()).toContain('$0.010000')
+      expect(summary.get('.standard-cost').text()).toContain('$0.020000')
+      expect(summary.get('.col-cost').text()).not.toContain('$27.000000')
+      expect(summary.get('.col-latency').text()).toContain('1.80s')
+      expect(summary.get('.col-latency').text()).toContain('10.00s')
+      expect(summary.get('[data-testid="output-tps"]').text()).toBe('30.0 tok/s')
+      expect(summary.get('[data-testid="cache-rate"]').text()).toBe('66.7%')
+      const table = wrapper.getComponent(UsageTable)
+      for (const field of ['tokens', 'cost']) {
+        const button = summary.get('.col-' + field + ' button')
+        await button.trigger('focus')
+        await button.trigger('click')
+        const tooltip = table.get('.fixed')
+        expect(tooltip.text()).toContain(button.attributes('aria-label'))
+        expect(tooltip.text()).not.toContain('usage.accountBilled')
+        expect(wrapper.find('.expanded').exists()).toBe(false)
+        await button.trigger('keydown', { key: 'Escape' })
+        expect(table.find('.fixed').exists()).toBe(false)
+      }
+      await summary.get('.expand button').trigger('click')
+      expect(wrapper.find('.field-user, .field-account').exists()).toBe(false)
+      expect(wrapper.get('.expanded .field-api_key').text()).toContain('demo-key')
+      expect(wrapper.get('.expanded .field-group').text()).toContain('Team')
+      expect(wrapper.get('.expanded .field-model').text()).toContain('gpt-5.4-final')
+      expect(wrapper.get('.history-table').text()).not.toContain('private-')
+      expect(wrapper.get('.expanded').text()).toContain('24,000')
+      expect(wrapper.get('.expanded').text()).toContain('0.5×')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('keeps image billing, key and group fallbacks and user-only column toggles in the Bolt layout', async () => {
+    const row = {
+      ...usageLog, image_count: 2, image_size: '2K', billing_mode: 'image', inbound_endpoint: '/v1/images/generations',
+      user_id: 12, account_id: null, api_key: null, api_key_id: 9, group_id: null,
+    }
+    query.mockResolvedValueOnce({ items: [row], total: 1, pages: 1 })
+    const wrapper = mountUsageView({ realTable: true })
+    try {
+      await flushPromises()
+      const summary = wrapper.get('.history-table .summary')
+      expect(summary.get('.col-api_key').text()).toContain('#9')
+      expect(summary.get('.col-group').text()).toContain('dashboard.noGroup')
+      expect(summary.get('.col-tokens').text()).toContain('2usage.imageUnit')
+      expect(summary.get('[data-testid="output-tps"]').text()).toBe('—')
+      await wrapper.get('[data-testid="usage-column-settings"]').trigger('click')
+      for (const field of ['api_key', 'group', 'model']) {
+        await wrapper.get('[data-testid="usage-column-toggle-' + field + '"]').trigger('click')
+        expect(summary.find('.col-' + field).exists()).toBe(false)
+      }
+      expect(wrapper.find('th.col-model').exists()).toBe(false)
+      expect(wrapper.get('th.col-endpoint').text()).toBe('usage.endpoint')
+      expect(summary.get('.col-endpoint').text()).toContain(row.inbound_endpoint)
+      await wrapper.get('[data-testid="usage-columns-all"]').trigger('click')
+      const keys = wrapper.getComponent(UsageTable).props('columns').map(column => column.key)
+      expect(keys).toHaveLength(13)
+      expect(keys).toContain('user_agent')
+      const trailingColumns = '.col-created_at + .col-ip_address + .col-user_agent + .expand'
+      expect(wrapper.get('.history-table thead').find(trailingColumns).exists()).toBe(true)
+      expect(summary.find(trailingColumns).exists()).toBe(true)
+      expect(keys).not.toContain('user')
+      expect(keys).not.toContain('account')
+      for (const key of keys) {
+        expect(summary.find(key === 'endpoint' ? '.endpoint' : '.col-' + key).exists(), key).toBe(true)
+      }
+      expect(query).toHaveBeenCalledTimes(1)
+    } finally {
+      wrapper.unmount()
+      localStorage.removeItem('user-usage-hidden-columns')
+    }
+  })
+
+  it('shows three independent distributions with all measures, even when switching the sort metric', async () => {
+    const a = { requests: 17, total_tokens: 1200, actual_cost: 0.25, cost: 0.5 }
+    const b = { requests: 9, total_tokens: 500, actual_cost: 2, cost: 3 }
+    getDashboardModels.mockResolvedValueOnce({ models: [{ model: 'alpha', ...a }, { model: 'beta', ...b }] })
+    getDashboardSnapshotV2.mockResolvedValueOnce({ trend: [], groups: [{ group_id: 4, group_name: 'Team', ...a }] })
+    getStats.mockResolvedValueOnce({ endpoints: [{ endpoint: '/v1/responses', ...a }] })
+    const wrapper = mountUsageView()
+    try {
+      await flushPromises()
+      const panels = wrapper.findAll('.distribution')
+      expect(panels.map(panel => panel.attributes('data-dimension'))).toEqual(['model', 'group', 'endpoint'])
+      for (const panel of panels) {
+        const row = panel.get('.distribution-row')
+        for (const value of ['17', '1.20K', '$0.250', '$0.500']) expect(row.text()).toContain(value)
+      }
+      expect(panels[0].get('.distribution-row').text()).toContain('alpha')
+      await panels[0].findAll('.history-switch button')[1].trigger('click')
+      expect(panels[0].get('.distribution-row').text()).toContain('beta')
+      expect(panels[1].get('[aria-pressed="true"]').text()).toBe('admin.dashboard.metricTokens')
+      await panels[2].get('.distribution-row').trigger('click')
+      expect(panels[2].get('.breakdown').text()).toContain('/v1/responses')
+      expect(query).toHaveBeenCalledTimes(1)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it.each(['bolt', 'drift', 'classic'] as const)('defaults and resets %s to yesterday through today', async theme => {
+    selectSkin(theme)
+    vi.setSystemTime(new Date(2026, 2, 8, 12))
+    const wrapper = mountUsageView()
+    try {
+      await flushPromises()
+      const expected = expect.objectContaining({ start_date: '2026-03-07', end_date: '2026-03-08' })
+      expect(query.mock.calls.at(-1)?.[0]).toEqual(expected)
+      expect(wrapper.getComponent(DateRangePicker).props('calendarDaysOnly')).toBe(true)
+      expect(wrapper.getComponent(DateRangePicker).props('appearance')).toBe(theme === 'classic' ? undefined : theme)
+      wrapper.getComponent(DateRangePicker).vm.$emit('change', { startDate: '2026-03-01', endDate: '2026-03-08', preset: null })
+      await flushPromises()
+      expect(query.mock.calls.at(-1)?.[0].start_date).toBe('2026-03-01')
+      await wrapper.get('button[aria-label="Reset"]').trigger('click')
+      await flushPromises()
+      expect(query.mock.calls.at(-1)?.[0]).toEqual(expected)
+      expect(getDashboardSnapshotV2).toHaveBeenLastCalledWith(expect.objectContaining({ granularity: 'hour' }))
+    } finally {
+      wrapper.unmount()
+      vi.useRealTimers()
+      selectSkin('bolt')
+    }
+  })
+
+  it('applies the selected pixel trend model to the log, cost and chart queries together', async () => {
+    selectSkin('drift')
+    const wrapper = mountUsageView()
+    try {
+      await flushPromises()
+      expect(getDashboardSnapshotV2).toHaveBeenLastCalledWith(expect.objectContaining({ granularity: 'hour' }))
+      await wrapper.get('.model-line').trigger('click')
+      await flushPromises()
+      const expected = expect.objectContaining({ model: 'gpt-5.4' })
+      expect(query.mock.calls.at(-1)?.[0]).toEqual(expected)
+      expect(getStats).toHaveBeenLastCalledWith(expected)
+      expect(getDashboardSnapshotV2).toHaveBeenLastCalledWith(expected)
+      expect(getDashboardModels).toHaveBeenLastCalledWith(expect.objectContaining({ model: 'gpt-5.4', model_source: 'requested' }))
+      expect(wrapper.get('.px-line h3').text()).toBe('gpt-5.4')
+      await wrapper.get('.model-line').trigger('click')
+      await flushPromises()
+      expect(query.mock.calls.at(-1)?.[0].model).toBeUndefined()
+    } finally {
+      wrapper.unmount()
+      selectSkin('bolt')
+    }
+  })
+
+  it('changes the Bolt chart grain without reloading logs and retains filters and logs when switching to Pixel Roam', async () => {
+    const wrapper = mountUsageView()
+    await flushPromises()
+    expect(wrapper.find('.bolt-history').exists()).toBe(true)
+    expect(wrapper.findAllComponents(DateRangePicker)).toHaveLength(1)
+    expect(wrapper.findAll('.history-stats article')).toHaveLength(4)
+    await wrapper.findAll('.history-trend button')[1].trigger('click')
+    expect(getDashboardSnapshotV2).toHaveBeenLastCalledWith(expect.objectContaining({ granularity: 'day' }))
+    expect(query).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('.history-toolbar').classes()).toContain('filters-open')
+    expect(wrapper.findAll('.log-fields .input-label')).toHaveLength(7)
+    await wrapper.get('[data-testid="usage-toggle-filters"]').trigger('click')
+    expect(wrapper.get('.history-toolbar').classes()).not.toContain('filters-open')
+    try {
+      selectSkin('drift')
+      await flushPromises()
+      expect(wrapper.find('.pixel-trends').exists()).toBe(true)
+      expect(wrapper.findAll('.history-stats article')).toHaveLength(4)
+      expect(wrapper.findAll('.log-fields .input-label')).toHaveLength(7)
+      expect(wrapper.findAllComponents(DateRangePicker)).toHaveLength(1)
+      expect(query).toHaveBeenCalledTimes(1)
+    } finally {
+      wrapper.unmount()
+      selectSkin('bolt')
+    }
   })
 
   it('includes API keys after the first page in both record filters and queries by the selected key', async () => {
@@ -461,6 +697,7 @@ describe('user UsageView', () => {
     expect(csvContent).toContain('Billed Cost')
     expect(csvContent).toContain('Original Cost')
     expect(csvContent).not.toContain('Upstream Endpoint')
+    expect(csvContent).not.toMatch(/user_id|account_id|upstream/i)
     expect(csvContent).not.toContain('account_cost')
     expect(csvContent).not.toContain('account_rate_multiplier')
 

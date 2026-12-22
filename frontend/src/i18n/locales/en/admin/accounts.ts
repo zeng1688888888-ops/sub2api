@@ -1,5 +1,18 @@
 export default {
     accounts: {
+      workspace: {
+        "description": "Manage upstream accounts, groups and authorization status.",
+        "all": "All",
+        "healthy": "Healthy",
+        "attention": "Needs attention",
+        "paused": "Paused",
+        "advancedFilters": "More filters",
+        "compactView": "Compact view",
+        "detailedView": "Detailed view",
+        "details": "Details",
+        "updatedAt": "Last updated",
+        "total": "{count} accounts"
+},
       intelligenceScheduling: {
         "autoPauseLabel": "Pause scheduling after two failed intelligence tests",
         "autoPauseHint": "Off by default. Intelligence and pelican tests continue as usual. When enabled, two consecutive failed intelligence answers pause scheduling; network errors do not count. Enabling scheduling is always manual, including after turning this option off.",

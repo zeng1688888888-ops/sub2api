@@ -14,6 +14,8 @@ vi.mock('vue-i18n', async () => {
 })
 
 import UserDashboardStats from '../UserDashboardStats.vue'
+import { selectSkin } from '@/composables/appearance'
+import { nextTick } from 'vue'
 import type { UserDashboardStats as UserStatsType, PlatformDashboardStats } from '@/api/usage'
 import type { PlatformQuotaItem } from '@/types'
 
@@ -72,7 +74,7 @@ function quota(over: Partial<PlatformQuotaItem> & { platform: string }): Platfor
 function mountStats(stats: UserStatsType, platformQuotas: PlatformQuotaItem[] | null = null, isSimple = false) {
   return mount(UserDashboardStats, {
     props: { stats, balance: 0, isSimple, platformQuotas },
-    global: { stubs: { Icon: true } },
+    global: { stubs: { Icon: true, RouterLink: true } },
   })
 }
 
@@ -82,6 +84,57 @@ function cardPlatforms(w: VueWrapper): string[] {
 }
 
 describe('UserDashboardStats 按平台拆分', () => {
+  it('像素漫游区分今日和累计数据，简易模式保留用量和性能指标', async () => {
+    selectSkin('drift')
+    const wrapper = mountStats(makeStats({
+      today_tokens: 3800,
+      total_tokens: 1234567,
+      total_requests: 387,
+      rpm: 23,
+      tpm: 815,
+    }))
+    try {
+      const today = wrapper.get('.px-today')
+      const totals = wrapper.get('.px-totals')
+      expect(today.findAll('article')).toHaveLength(4)
+      expect(today.get('.tokens strong').text()).toBe('3.80K')
+      expect(today.get('.requests').text()).toContain('387')
+      expect(totals.get('.tokens strong').text()).toBe('1.23M')
+      expect(totals.text()).toContain('dashboard.apiKeys')
+      expect(totals.text()).toContain('dashboard.avgResponse')
+      expect(totals.text()).toContain('23 RPM')
+      expect(totals.text()).toContain('815 TPM')
+      await wrapper.setProps({ isSimple: true })
+      expect(today.find('.wallet').exists()).toBe(false)
+      expect(today.findAll('article')).toHaveLength(3)
+      expect(totals.findAll('article')).toHaveLength(4)
+    } finally {
+      wrapper.unmount()
+      selectSkin('bolt')
+    }
+  })
+
+  it('经典原版直接展示两排统计，切回兔子保留可折叠的详细统计', async () => {
+    selectSkin('classic')
+    const wrapper = mountStats(makeStats({ today_tokens: 3800, by_platform: [usage('openai', 0.2)] }))
+    try {
+      expect(wrapper.find('details').exists()).toBe(false)
+      const firstRow = wrapper.get('.classic-stats.grid')
+      expect(firstRow.findAll('.card')).toHaveLength(4)
+      expect(firstRow.text()).toContain('dashboard.apiKeys')
+      expect(wrapper.get('.extended-stats').text()).toContain('3.8K')
+      expect(wrapper.findAll('.extended-stats > .card')).toHaveLength(4)
+      expect(cardPlatforms(wrapper)).toEqual(['openai'])
+      selectSkin('bolt')
+      await nextTick()
+      expect(wrapper.get('.user-cards').text()).toContain('3.8K')
+      expect(wrapper.get('details').text()).toContain('dashboard.apiKeys')
+    } finally {
+      wrapper.unmount()
+      selectSkin('bolt')
+    }
+  })
+
   it('只有用量的平台才产生卡片；三档全空的限额记录不产生卡片', () => {
     const w = mountStats(
       makeStats({ total_actual_cost: 0.03, today_actual_cost: 0.03, by_platform: [usage('grok', 0.03)] }),

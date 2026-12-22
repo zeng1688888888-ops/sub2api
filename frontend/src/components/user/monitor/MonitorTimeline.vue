@@ -1,5 +1,14 @@
 <template>
-  <div class="mt-4 pt-3 border-t border-gray-100 dark:border-dark-700/60">
+  <span v-if="compact" class="vm-ribbon" aria-hidden="true">
+    <span
+      v-for="(bar, idx) in displayBars"
+      :key="idx"
+      :title="bar.title"
+      :data-status="bar.status"
+      :style="{ '--height': bar.heightPct + '%' }"
+    />
+  </span>
+  <div v-else class="mt-4 pt-3 border-t border-gray-100 dark:border-dark-700/60">
     <div
       class="flex justify-between text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-2"
     >
@@ -41,11 +50,13 @@ import { useChannelMonitorFormat } from '@/composables/useChannelMonitorFormat'
 
 const props = withDefaults(defineProps<{
   buckets?: MonitorTimelinePoint[]
-  countdownSeconds: number
+  countdownSeconds?: number
+  compact?: boolean
   length?: number
   maintenance?: boolean
 }>(), {
   buckets: () => [],
+  countdownSeconds: 0,
   length: 60,
   maintenance: false,
 })
@@ -54,6 +65,7 @@ const { t } = useI18n()
 const { statusLabel, formatLatency, formatRelativeTime } = useChannelMonitorFormat()
 
 interface Bar {
+  status: string
   colorClass: string
   heightPct: number
   title: string
@@ -90,6 +102,7 @@ const displayBars = computed<Bar[]>(() => {
 
   for (let i = 0; i < padCount; i += 1) {
     bars.push({
+      status: 'empty',
       colorClass: STATUS_COLOR.empty,
       heightPct: STATUS_HEIGHT.empty,
       title: '',
@@ -104,9 +117,10 @@ const displayBars = computed<Bar[]>(() => {
     const relative = formatRelativeTime(point.checked_at)
     const label = statusLabel(point.status)
     bars.push({
+      status,
       colorClass,
       heightPct,
-      title: `${relative} · ${label} · ${latency}ms`,
+      title: `${relative} · ${label} · ${latency}${point.latency_ms == null ? '' : 'ms'}`,
     })
   }
 

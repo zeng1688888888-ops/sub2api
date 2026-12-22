@@ -1,34 +1,87 @@
 <template>
   <AppLayout>
-    <TablePageLayout>
+    <template v-if="enhanced" #heading>
+      <div v-if="skin === 'drift'" class="w-full min-w-0">
+        <PixelHero kind="keys">
+          <div class="pixel-row">
+            <img class="pixel-icon !h-10 !w-10" :src="art.keys" alt="" />
+            <div class="min-w-0">
+              <b>{{ t('pixel.connect') }}</b>
+              <button class="mt-1 flex max-w-full items-center gap-2 break-all font-mono text-left" :aria-label="t('keys.copyToClipboard')" @click="clipboardCopy(pixelEndpoint, t('keys.copied'))">
+                {{ pixelEndpoint }} <Icon name="copy" size="sm" class="shrink-0" />
+              </button>
+            </div>
+            <a v-if="pixelDocs" :href="pixelDocs" class="pixel-button" target="_blank" rel="noopener noreferrer"><Icon name="externalLink" size="xs" />{{ t('nav.docs') }}</a>
+          </div>
+        </PixelHero>
+        <div class="pixel-row mt-4 justify-between">
+          <h2 class="pixel-heading">{{ t('keys.listTitle') }} <small class="rounded bg-primary-100 px-2 py-0.5 text-primary-700">{{ pagination.total }}</small></h2>
+          <button class="pixel-button primary" data-tour="keys-create-btn" @click="showCreateModal = true"><Icon name="plus" size="sm" />{{ t('keys.createKey') }}</button>
+        </div>
+      </div>
+      <BoltKeysHero v-else @create="showCreateModal = true" />
+    </template>
+    <TablePageLayout :class="{ 'bolt-keys bk-surface': enhanced }">
       <template #filters>
-        <div class="flex flex-col gap-3">
-          <div class="flex flex-wrap items-center gap-3">
+        <div class="bk-filters flex flex-col gap-3">
+          <h2 v-if="skin === 'bolt'" class="bk-list-title">
+            <span><Icon name="key" :stroke-width="2" /></span>
+            {{ t('keys.listTitle') }}
+            <small>{{ pagination.total }}</small>
+          </h2>
+          <div class="bk-query flex flex-wrap items-center gap-3">
             <SearchInput
               v-model="filterSearch"
-              :placeholder="t('keys.searchPlaceholder')"
+              :placeholder="t(enhanced ? 'keys.filterPlaceholder' : 'keys.searchPlaceholder')"
               class="w-full sm:w-64"
               @search="onFilterChange"
             />
             <Select
               :model-value="filterGroupId"
-              class="w-40"
+              class="bk-groups w-40"
+              :aria-label="t('keys.allGroups')"
               :options="groupFilterOptions"
               @update:model-value="onGroupFilterChange"
-            />
+            >
+              <template v-if="enhanced" #selected="{ option }">
+                <Icon name="cube" size="sm" /><span>{{ option?.label ?? t('keys.allGroups') }}</span>
+              </template>
+              <template v-if="enhanced" #option="{ option, selected }">
+                <span class="bk-choice">
+                  <Icon :name="option.value === '' ? 'grid' : 'cube'" size="sm" />
+                  <span>{{ option.label }}</span>
+                  <Icon v-if="selected" name="check" size="sm" :stroke-width="2.4" />
+                </span>
+              </template>
+            </Select>
             <Select
               :model-value="filterStatus"
-              class="w-40"
+              class="bk-states w-40"
+              :aria-label="t('keys.allStatus')"
               :options="statusFilterOptions"
               @update:model-value="onStatusFilterChange"
-            />
+            >
+              <template v-if="enhanced" #selected="{ option }">
+                <i v-if="option?.value" class="bk-dot" :data-status="option.value"></i>
+                <Icon v-else name="filter" size="sm" />
+                <span>{{ option?.label ?? t('keys.allStatus') }}</span>
+              </template>
+              <template v-if="enhanced" #option="{ option, selected }">
+                <span class="bk-choice">
+                  <i v-if="option.value" class="bk-dot" :data-status="option.value"></i>
+                  <Icon v-else name="filter" size="sm" />
+                  <span>{{ option.label }}</span>
+                  <Icon v-if="selected" name="check" size="sm" :stroke-width="2.4" />
+                </span>
+              </template>
+            </Select>
           </div>
           <EndpointPopover
             v-if="publicSettings?.api_base_url || (publicSettings?.custom_endpoints?.length ?? 0) > 0"
             :api-base-url="publicSettings?.api_base_url || ''"
             :custom-endpoints="publicSettings?.custom_endpoints || []"
           />
-          <div v-if="selectedIds.length" class="flex flex-wrap items-center gap-3 text-sm">
+          <div v-if="selectedIds.length" class="bk-batch flex flex-wrap items-center gap-3 text-sm">
             <span class="text-gray-600 dark:text-gray-300">
               {{ t('keys.bulkEdit.selectedCount', { count: selectedIds.length }) }}
             </span>
@@ -48,7 +101,7 @@
       </template>
 
       <template #actions>
-        <div class="flex justify-end gap-3">
+        <div class="bk-tools flex justify-end gap-3">
           <button
             @click="loadApiKeys"
             :disabled="loading"
@@ -57,11 +110,12 @@
           >
             <Icon name="refresh" size="md" :class="loading ? 'animate-spin' : ''" />
           </button>
-          <div class="relative" ref="columnDropdownRef">
+          <div class="relative" ref="columnDropdownRef" @keydown.esc="showColumnDropdown = false">
             <button
               @click="showColumnDropdown = !showColumnDropdown"
               class="btn btn-secondary px-2 md:px-3"
               :title="t('keys.columnSettings')"
+              :aria-expanded="showColumnDropdown"
             >
               <svg class="h-4 w-4 md:mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125z" />
@@ -70,11 +124,14 @@
             </button>
             <div
               v-if="showColumnDropdown"
+              :class="{ 'bk-pop bk-columns': enhanced }"
               class="absolute right-0 top-full z-50 mt-1 max-h-80 w-48 overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-dark-600 dark:bg-dark-800"
             >
+              <div v-if="enhanced" class="bk-menu-heading">{{ t('keys.columnSettings') }}</div>
               <button
                 v-for="col in toggleableColumns"
                 :key="col.key"
+                :aria-pressed="isColumnVisible(col.key)"
                 @click="toggleColumn(col.key)"
                 class="flex w-full items-center justify-between px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-dark-700"
               >
@@ -89,7 +146,7 @@
               </button>
             </div>
           </div>
-          <button @click="showCreateModal = true" class="btn btn-primary" data-tour="keys-create-btn">
+          <button v-if="!enhanced" @click="showCreateModal = true" class="btn btn-primary" data-tour="keys-create-btn">
             <Icon name="plus" size="md" class="mr-2" />
             {{ t('keys.createKey') }}
           </button>
@@ -102,6 +159,8 @@
           :data="apiKeys"
           :loading="loading"
           selectable
+          :force-cards="enhanced && compactKeys"
+          :sticky-first-column="!enhanced"
           row-key="id"
           :selected-keys="selectedIds"
           :selection-label="(key: ApiKey) => t('keys.bulkEdit.selectKey', { name: key.name })"
@@ -111,12 +170,42 @@
           default-sort-order="desc"
           @sort="handleSort"
         >
+          <template v-if="enhanced" #mobile-sort="{ sortKey, sortOrder, sort }">
+            <div class="bk-sort">
+              <Select
+                :aria-label="t('keys.sortBy')"
+                :model-value="sortKey"
+                :placeholder="t('keys.sortBy')"
+                :options="sortOptions"
+                @update:model-value="value => value && value !== sortKey && sort(String(value))"
+              >
+                <template #option="{ option, selected }">
+                  <span class="bk-choice">
+                    <span>{{ option.label }}</span>
+                    <Icon v-if="selected" name="check" size="sm" :stroke-width="2.4" />
+                  </span>
+                </template>
+              </Select>
+              <button
+                type="button"
+                :disabled="!sortKey"
+                :title="t(sortOrder === 'asc' ? 'keys.sortDescending' : 'keys.sortAscending')"
+                @click="sort(sortKey)"
+              >
+                <Icon :name="sortOrder === 'asc' ? 'arrowUp' : 'arrowDown'" size="sm" :stroke-width="2" />
+              </button>
+            </div>
+          </template>
+          <template v-if="enhanced" #header-name>
+            <span>{{ t('common.name') }}<span v-if="isColumnVisible('key')" class="bk-merged"> / {{ t('keys.apiKey') }}</span></span>
+          </template>
           <template #cell-id="{ value }">
             <span class="font-mono text-xs text-gray-500 dark:text-gray-400">#{{ value }}</span>
           </template>
 
           <template #cell-key="{ value, row }">
-            <div class="flex items-center gap-2">
+            <BoltKeyCopy v-if="enhanced" :value="value" :name="row.name" :copied="copiedKeyId === row.id" @copy="copyToClipboard(value, row.id)" />
+            <div v-else class="flex items-center gap-2">
               <code class="code text-xs">
                 {{ maskApiKey(value) }}
               </code>
@@ -142,15 +231,24 @@
           </template>
 
           <template #cell-name="{ value, row }">
-            <div class="flex items-center gap-1.5">
-              <span class="font-medium text-gray-900 dark:text-white">{{ value }}</span>
-              <Icon
-                v-if="row.ip_whitelist?.length > 0 || row.ip_blacklist?.length > 0"
-                name="shield"
-                size="sm"
-                class="text-blue-500"
-                :title="t('keys.ipRestrictionEnabled')"
-              />
+            <div class="bk-name flex items-center gap-1.5">
+              <span v-if="skin === 'bolt'" class="bk-emblem" :class="{ 'bk-mint': row.id % 2 === 0 }" aria-hidden="true">
+                <Icon :name="row.id % 2 ? 'terminal' : 'grid'" :stroke-width="2.2" />
+              </span>
+              <div class="bk-identity">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-medium text-gray-900 dark:text-white">{{ value }}</span>
+                  <Icon
+                    v-if="row.ip_whitelist?.length > 0 || row.ip_blacklist?.length > 0"
+                    name="shield"
+                    size="sm"
+                    class="text-blue-500"
+                    :title="t('keys.ipRestrictionEnabled')"
+                  />
+                </div>
+                <BoltKeyCopy v-if="enhanced && isColumnVisible('key')" class="bk-merged" :value="row.key" :name="row.name"
+                  :copied="copiedKeyId === row.id" @copy="copyToClipboard(row.key, row.id)" />
+              </div>
             </div>
           </template>
 
@@ -159,6 +257,9 @@
               <button
                 :ref="(el) => setGroupButtonRef(row.id, el)"
                 @click="openGroupSelector(row)"
+                :aria-expanded="groupSelectorKeyId === row.id"
+                :aria-label="`${t('keys.selectGroup')} · ${row.group?.name ?? t('keys.noGroup')}`"
+                :class="{ 'bk-group-trigger': enhanced }"
                 class="-mx-2 -my-1 flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 transition-all duration-200 hover:bg-gray-100 dark:hover:bg-dark-700"
                 :title="t('keys.clickToChangeGroup')"
               >
@@ -177,8 +278,10 @@
                 <span v-else class="text-sm text-gray-400 dark:text-dark-500">{{
                   t('keys.noGroup')
                 }}</span>
-                <span class="text-xs text-gray-500 dark:text-gray-400">{{ t('keys.selectGroup') }}</span>
+                <span v-if="!enhanced" class="text-xs text-gray-500 dark:text-gray-400">{{ t('keys.selectGroup') }}</span>
+                <Icon v-if="enhanced" name="chevronDown" size="xs" :stroke-width="2.2" />
                 <svg
+                  v-else
                   class="h-3.5 w-3.5 text-gray-400 opacity-60 transition-opacity group-hover/dropdown:opacity-100"
                   fill="none"
                   stroke="currentColor"
@@ -209,7 +312,7 @@
           </template>
 
           <template #cell-usage="{ row }">
-            <div class="text-sm">
+            <div class="bk-usage text-sm">
               <div class="flex items-center gap-1.5">
                 <span class="text-gray-500 dark:text-gray-400">{{ t('keys.today') }}:</span>
                 <span
@@ -362,7 +465,8 @@
           </template>
 
           <template #cell-expires_at="{ value }">
-            <span v-if="value" :class="[
+            <BoltKeyTime v-if="enhanced && value" :value="value" :class="{ 'bk-past': new Date(value) < now }" />
+            <span v-else-if="value" :class="[
               'text-sm',
               new Date(value) < new Date() ? 'text-red-500 dark:text-red-400' : 'text-gray-500 dark:text-dark-400'
             ]">
@@ -372,7 +476,10 @@
           </template>
 
           <template #cell-status="{ value }">
-            <span :class="[
+            <span v-if="enhanced" class="bk-status" :data-status="value">
+              <i class="bk-dot" :data-status="value"></i>{{ t('keys.status.' + value) }}
+            </span>
+            <span v-else :class="[
               'badge',
               value === 'active' ? 'badge-success' :
               value === 'quota_exhausted' ? 'badge-warning' :
@@ -384,7 +491,8 @@
           </template>
 
           <template #cell-last_used_at="{ value }">
-            <span v-if="value" class="text-sm text-gray-500 dark:text-dark-400">
+            <BoltKeyTime v-if="enhanced && value" :value="value" />
+            <span v-else-if="value" class="text-sm text-gray-500 dark:text-dark-400">
               {{ formatDateTime(value) }}
             </span>
             <span v-else class="text-sm text-gray-400 dark:text-dark-500">-</span>
@@ -398,14 +506,16 @@
           </template>
 
           <template #cell-created_at="{ value }">
-            <span class="text-sm text-gray-500 dark:text-dark-400">{{ formatDateTime(value) }}</span>
+            <BoltKeyTime v-if="enhanced" :value="value" />
+            <span v-else class="text-sm text-gray-500 dark:text-dark-400">{{ formatDateTime(value) }}</span>
           </template>
 
           <template #cell-actions="{ row }">
-            <div class="flex items-center gap-1">
+            <div class="bk-actions flex items-center gap-1">
               <!-- Use Key Button -->
               <button
                 @click="openUseKeyModal(row)"
+                :class="{ 'bk-use': enhanced }"
                 class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-green-50 hover:text-green-600 dark:hover:bg-green-900/20 dark:hover:text-green-400"
               >
                 <Icon name="terminal" size="sm" />
@@ -415,41 +525,50 @@
               <button
                 v-if="!publicSettings?.hide_ccs_import_button"
                 @click="importToCcswitch(row)"
+                :class="{ 'bk-import': enhanced }"
                 class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"
               >
                 <Icon name="upload" size="sm" />
                 <span class="text-xs">{{ t('keys.importToCcSwitch') }}</span>
               </button>
-              <!-- Toggle Status Button -->
-              <button
-                @click="toggleKeyStatus(row)"
-                :class="[
-                  'flex flex-col items-center gap-0.5 rounded-lg p-1.5 transition-colors',
-                  row.status === 'active'
-                    ? 'text-gray-500 hover:bg-yellow-50 hover:text-yellow-600 dark:hover:bg-yellow-900/20 dark:hover:text-yellow-400'
-                    : 'text-gray-500 hover:bg-green-50 hover:text-green-600 dark:hover:bg-green-900/20 dark:hover:text-green-400'
-                ]"
-              >
-                <Icon v-if="row.status === 'active'" name="ban" size="sm" />
-                <Icon v-else name="checkCircle" size="sm" />
-                <span class="text-xs">{{ row.status === 'active' ? t('keys.disable') : t('keys.enable') }}</span>
-              </button>
-              <!-- Edit Button -->
-              <button
-                @click="editKey(row)"
-                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-primary-600 dark:hover:bg-dark-700 dark:hover:text-primary-400"
-              >
-                <Icon name="edit" size="sm" />
-                <span class="text-xs">{{ t('common.edit') }}</span>
-              </button>
-              <!-- Delete Button -->
-              <button
-                @click="confirmDelete(row)"
-                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
-              >
-                <Icon name="trash" size="sm" />
-                <span class="text-xs">{{ t('common.delete') }}</span>
-              </button>
+              <BoltKeyMore
+                v-if="enhanced"
+                :name="row.name"
+                :active="row.status === 'active'"
+                @action="handleMoreAction(row, $event)"
+              />
+              <template v-else>
+                <!-- Toggle Status Button -->
+                <button
+                  @click="toggleKeyStatus(row)"
+                  :class="[
+                    'flex flex-col items-center gap-0.5 rounded-lg p-1.5 transition-colors',
+                    row.status === 'active'
+                      ? 'text-gray-500 hover:bg-yellow-50 hover:text-yellow-600 dark:hover:bg-yellow-900/20 dark:hover:text-yellow-400'
+                      : 'text-gray-500 hover:bg-green-50 hover:text-green-600 dark:hover:bg-green-900/20 dark:hover:text-green-400'
+                  ]"
+                >
+                  <Icon v-if="row.status === 'active'" name="ban" size="sm" />
+                  <Icon v-else name="checkCircle" size="sm" />
+                  <span class="text-xs">{{ row.status === 'active' ? t('keys.disable') : t('keys.enable') }}</span>
+                </button>
+                <!-- Edit Button -->
+                <button
+                  @click="editKey(row)"
+                  class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-primary-600 dark:hover:bg-dark-700 dark:hover:text-primary-400"
+                >
+                  <Icon name="edit" size="sm" />
+                  <span class="text-xs">{{ t('common.edit') }}</span>
+                </button>
+                <!-- Delete Button -->
+                <button
+                  @click="confirmDelete(row)"
+                  class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                >
+                  <Icon name="trash" size="sm" />
+                  <span class="text-xs">{{ t('common.delete') }}</span>
+                </button>
+              </template>
             </div>
           </template>
 
@@ -467,6 +586,7 @@
       <template #pagination>
         <Pagination
           v-if="pagination.total > 0"
+          :class="{ 'bk-pagination': enhanced }"
           :page="pagination.page"
           :total="pagination.total"
           :page-size="pagination.page_size"
@@ -479,14 +599,28 @@
     <!-- Create/Edit Modal -->
     <BaseDialog
       :show="showCreateModal || showEditModal"
-      :title="showEditModal ? t('keys.editKey') : t('keys.createKey')"
+      :overlay-class="enhanced ? 'bk-surface bk-key-form bk-editor' : undefined"
+      :close-label="t('common.close')"
+      :trap-focus="enhanced"
+      :title="keyFormTitle"
       width="normal"
       @close="closeModals"
     >
-      <form id="key-form" @submit.prevent="handleSubmit" class="space-y-5">
-        <div>
-          <label class="input-label">{{ t('keys.nameLabel') }}</label>
+      <template v-if="enhanced" #title>
+        <img v-if="skin === 'drift'" class="pixel-icon !h-8 !w-8" :src="art.keys" alt="" />
+        <span v-else class="be-key-icon" aria-hidden="true"><Icon name="key" :stroke-width="2.2" /></span>
+        <span class="be-title">
+          {{ keyFormTitle }}
+          <code v-if="showEditModal && selectedKey">{{ maskApiKey(selectedKey.key) }}</code>
+        </span>
+        <span v-if="skin === 'bolt'" class="be-art" aria-hidden="true"></span>
+      </template>
+      <form id="key-form" @submit.prevent="handleSubmit" :class="{ 'space-y-5': !enhanced, 'be-create': enhanced && !showEditModal }">
+        <div class="be-name">
+          <label class="input-label" for="key-form-name">{{ t('keys.nameLabel') }}</label>
+          <Icon v-if="enhanced" name="edit" size="sm" aria-hidden="true" />
           <input
+            id="key-form-name"
             v-model="formData.name"
             type="text"
             required
@@ -496,9 +630,9 @@
           />
         </div>
 
-        <fieldset v-if="!showEditModal" data-tour="key-form-provider">
+        <fieldset v-if="!showEditModal" class="be-providers" data-tour="key-form-provider">
           <legend class="input-label">{{ t('keys.providerLabel') }}</legend>
-          <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div class="be-provider-grid grid grid-cols-2 gap-2 sm:grid-cols-4">
             <label
               v-for="provider in createProviderOptions"
               :key="provider.value"
@@ -515,10 +649,13 @@
                 @change="selectCreateProvider(provider.value)"
               />
               <span
-                class="flex h-full flex-col items-center gap-2 rounded-xl border border-gray-200 bg-white px-2 py-3 text-center transition-colors peer-checked:border-primary-500 peer-checked:bg-primary-50/60 peer-checked:ring-1 peer-checked:ring-primary-500 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-500 peer-disabled:opacity-40 dark:border-dark-600 dark:bg-dark-800 dark:peer-checked:border-primary-500 dark:peer-checked:bg-primary-500/10"
-                :class="provider.count > 0 && 'hover:border-primary-300 dark:hover:border-primary-700'"
+                class="flex h-full flex-col items-center rounded-xl border text-center transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-500 peer-disabled:opacity-40"
+                :class="enhanced ? 'be-provider-card' : [
+                  'gap-2 border-gray-200 bg-white px-2 py-3 peer-checked:border-primary-500 peer-checked:bg-primary-50/60 peer-checked:ring-1 peer-checked:ring-primary-500 dark:border-dark-600 dark:bg-dark-800 dark:peer-checked:border-primary-500 dark:peer-checked:bg-primary-500/10',
+                  provider.count > 0 && 'hover:border-primary-300 dark:hover:border-primary-700'
+                ]"
               >
-                <span class="flex h-8 items-center justify-center gap-1.5" aria-hidden="true">
+                <span class="be-provider-marks flex h-8 items-center justify-center gap-1.5" aria-hidden="true">
                   <span
                     v-for="platform in KEY_GROUP_PROVIDER_ICONS[provider.value]"
                     :key="platform"
@@ -528,23 +665,23 @@
                     <PlatformIcon :platform="platform" size="lg" />
                   </span>
                 </span>
-                <span class="text-sm font-semibold text-gray-800 dark:text-gray-100">{{ provider.label }}</span>
+                <span :class="{ 'text-sm font-semibold text-gray-800 dark:text-gray-100': !enhanced }">{{ provider.label }}</span>
               </span>
               <span
-                v-if="createProvider === provider.value"
-                class="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary-500 text-white"
+                v-if="createProvider === provider.value && (!enhanced || provider.count > 0)"
+                class="be-provider-check absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary-500 text-white"
                 aria-hidden="true"
               >
                 <Icon name="check" size="xs" :stroke-width="3" />
               </span>
             </label>
           </div>
-          <p class="mt-2 text-xs leading-5 text-gray-500 dark:text-gray-400" aria-live="polite">
+          <p :class="enhanced ? 'input-hint' : 'mt-2 text-xs leading-5 text-gray-500 dark:text-gray-400'" aria-live="polite">
             {{ groups.length === 0 ? t('common.noGroupsAvailable') : t(`keys.providerHints.${createProvider}`) }}
           </p>
         </fieldset>
 
-        <div>
+        <div class="be-group">
           <label class="input-label" for="key-form-group">{{ t('keys.groupLabel') }}</label>
           <Select
             :key="showEditModal ? 'edit' : createProvider"
@@ -592,10 +729,18 @@
         </div>
 
         <!-- Custom Key Section (only for create) -->
-        <div v-if="!showEditModal" class="space-y-3">
-          <div class="flex items-center justify-between">
-            <label class="input-label mb-0">{{ t('keys.customKeyLabel') }}</label>
+        <div v-if="!showEditModal" class="be-rule be-custom space-y-3">
+          <div class="be-toggle flex items-center justify-between">
+            <label class="input-label mb-0" for="key-form-custom">
+              <Icon v-if="enhanced" name="key" :stroke-width="2" aria-hidden="true" />
+              {{ t('keys.customKeyLabel') }}
+              <small v-if="enhanced">{{ t('keys.editor.customHint') }}</small>
+            </label>
             <button
+              id="key-form-custom"
+              role="switch"
+              :aria-label="t('keys.customKeyLabel')"
+              :aria-checked="formData.use_custom_key"
               type="button"
               @click="formData.use_custom_key = !formData.use_custom_key"
               :class="[
@@ -611,33 +756,60 @@
               />
             </button>
           </div>
-          <div v-if="formData.use_custom_key">
+          <div v-if="formData.use_custom_key" :class="{ 'be-options': enhanced }">
             <input
+              id="key-form-custom-value"
               v-model="formData.custom_key"
               type="text"
               class="input font-mono"
+              :aria-label="t('keys.customKeyLabel')"
+              :aria-invalid="!!customKeyError"
+              aria-describedby="key-form-custom-hint"
               :placeholder="t('keys.customKeyPlaceholder')"
               :class="{ 'border-red-500 dark:border-red-500': customKeyError }"
             />
-            <p v-if="customKeyError" class="mt-1 text-sm text-red-500">{{ customKeyError }}</p>
-            <p v-else class="input-hint">{{ t('keys.customKeyHint') }}</p>
+            <p id="key-form-custom-hint" :class="customKeyError ? 'mt-1 text-sm text-red-500' : 'input-hint'" aria-live="polite">
+              {{ customKeyError || t('keys.customKeyHint') }}
+            </p>
           </div>
         </div>
 
-        <div v-if="showEditModal">
-          <label class="input-label">{{ t('keys.statusLabel') }}</label>
+        <div v-if="showEditModal" class="be-status">
+          <label class="input-label" for="key-form-status">{{ t('keys.statusLabel') }}</label>
           <Select
+            id="key-form-status"
+            :aria-label="t('keys.statusLabel')"
             v-model="formData.status"
             :options="statusOptions"
             :placeholder="t('keys.selectStatus')"
-          />
+          >
+            <template v-if="enhanced" #selected="{ option }">
+              <span class="bk-status" :data-status="option?.value">
+                <i class="bk-dot" :data-status="option?.value"></i>{{ option?.label }}
+              </span>
+            </template>
+            <template v-if="enhanced" #option="{ option, selected }">
+              <span class="bk-choice">
+                <i class="bk-dot" :data-status="option.value"></i><span>{{ option.label }}</span>
+                <Icon v-if="selected" name="check" size="sm" :stroke-width="2.4" />
+              </span>
+            </template>
+          </Select>
         </div>
 
         <!-- IP Restriction Section -->
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <label class="input-label mb-0">{{ t('keys.ipRestriction') }}</label>
+        <div class="be-rule be-ip space-y-3">
+          <div class="be-toggle flex items-center justify-between">
+            <label class="input-label mb-0" for="key-form-ip">
+              <Icon v-if="enhanced" name="shield" :stroke-width="2" aria-hidden="true" />
+              {{ t('keys.ipRestriction') }}
+              <small v-if="enhanced">{{ t('keys.editor.ipHint') }}</small>
+            </label>
             <button
+              id="key-form-ip"
+              role="switch"
+              :aria-label="t('keys.ipRestriction')"
+              :aria-checked="formData.enable_ip_restriction"
               type="button"
               @click="formData.enable_ip_restriction = !formData.enable_ip_restriction"
               :class="[
@@ -654,10 +826,11 @@
             </button>
           </div>
 
-          <div v-if="formData.enable_ip_restriction" class="space-y-4 pt-2">
+          <div v-if="formData.enable_ip_restriction" :class="enhanced ? 'be-options' : 'space-y-4 pt-2'">
             <div>
-              <label class="input-label">{{ t('keys.ipWhitelist') }}</label>
+              <label class="input-label" for="key-form-allow">{{ t('keys.ipWhitelist') }}</label>
               <textarea
+                id="key-form-allow"
                 v-model="formData.ip_whitelist"
                 rows="3"
                 class="input font-mono text-sm"
@@ -667,8 +840,9 @@
             </div>
 
             <div>
-              <label class="input-label">{{ t('keys.ipBlacklist') }}</label>
+              <label class="input-label" for="key-form-block">{{ t('keys.ipBlacklist') }}</label>
               <textarea
+                id="key-form-block"
                 v-model="formData.ip_blacklist"
                 rows="3"
                 class="input font-mono text-sm"
@@ -680,47 +854,32 @@
         </div>
 
         <!-- Quota Limit Section -->
-        <div class="space-y-3">
-          <label class="input-label">{{ t('keys.quotaLimit') }}</label>
-          <!-- Switch commented out - always show input, 0 = unlimited
-          <div class="flex items-center justify-between">
-            <label class="input-label mb-0">{{ t('keys.quotaLimit') }}</label>
-            <button
-              type="button"
-              @click="formData.enable_quota = !formData.enable_quota"
-              :class="[
-                'relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none',
-                formData.enable_quota ? 'bg-primary-600' : 'bg-gray-200 dark:bg-dark-600'
-              ]"
-            >
-              <span
-                :class="[
-                  'pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
-                  formData.enable_quota ? 'translate-x-4' : 'translate-x-0'
-                ]"
-              />
-            </button>
-          </div>
-          -->
+        <div :class="enhanced ? 'be-quota' : 'space-y-3'">
+          <label class="input-label" for="key-form-quota">
+            {{ t('keys.quotaLimit') }}
+            <small v-if="enhanced">{{ t('keys.editor.quotaHint') }}</small>
+          </label>
 
-          <div class="space-y-4">
+          <div :class="{ 'space-y-4': !enhanced }">
             <div>
               <div class="relative">
                 <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
                 <input
+                  id="key-form-quota"
                   v-model.number="formData.quota"
                   type="number"
                   step="0.01"
                   min="0"
                   class="input pl-7"
-                  :placeholder="t('keys.quotaAmountPlaceholder')"
+                  :placeholder="t(enhanced ? 'keys.editor.amount' : 'keys.quotaAmountPlaceholder')"
                 />
+                <span v-if="enhanced" class="be-unit">USD</span>
               </div>
-              <p class="input-hint">{{ t('keys.quotaAmountHint') }}</p>
+              <p v-if="!enhanced" class="input-hint">{{ t('keys.quotaAmountHint') }}</p>
             </div>
 
             <!-- Quota used display (only in edit mode) -->
-            <div v-if="showEditModal && selectedKey && selectedKey.quota > 0">
+            <div v-if="showEditModal && selectedKey && selectedKey.quota > 0" class="be-spend">
               <label class="input-label">{{ t('keys.quotaUsed') }}</label>
               <div class="flex items-center gap-2">
                 <div class="flex-1 rounded-lg bg-gray-100 px-3 py-2 dark:bg-dark-700">
@@ -746,10 +905,18 @@
         </div>
 
         <!-- Rate Limit Section -->
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <label class="input-label mb-0">{{ t('keys.rateLimitSection') }}</label>
+        <div class="be-rule be-rate space-y-3">
+          <div class="be-toggle flex items-center justify-between">
+            <label class="input-label mb-0" for="key-form-rate">
+              <Icon v-if="enhanced" name="bolt" :stroke-width="2" aria-hidden="true" />
+              {{ t('keys.rateLimitSection') }}
+              <small v-if="enhanced">{{ t('keys.editor.rateHint') }}</small>
+            </label>
             <button
+              id="key-form-rate"
+              role="switch"
+              :aria-label="t('keys.rateLimitSection')"
+              :aria-checked="formData.enable_rate_limit"
               type="button"
               @click="formData.enable_rate_limit = !formData.enable_rate_limit"
               :class="[
@@ -766,14 +933,15 @@
             </button>
           </div>
 
-          <div v-if="formData.enable_rate_limit" class="space-y-4 pt-2">
+          <div v-if="formData.enable_rate_limit" :class="enhanced ? 'be-options' : 'space-y-4 pt-2'">
             <p class="input-hint -mt-2">{{ t('keys.rateLimitHint') }}</p>
             <!-- 5-Hour Limit -->
             <div>
-              <label class="input-label">{{ t('keys.rateLimit5h') }}</label>
+              <label class="input-label" for="key-form-5h">{{ t('keys.rateLimit5h') }}</label>
               <div class="relative">
                 <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
                 <input
+                  id="key-form-5h"
                   v-model.number="formData.rate_limit_5h"
                   type="number"
                   step="0.01"
@@ -816,10 +984,11 @@
 
             <!-- Daily Limit -->
             <div>
-              <label class="input-label">{{ t('keys.rateLimit1d') }}</label>
+              <label class="input-label" for="key-form-1d">{{ t('keys.rateLimit1d') }}</label>
               <div class="relative">
                 <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
                 <input
+                  id="key-form-1d"
                   v-model.number="formData.rate_limit_1d"
                   type="number"
                   step="0.01"
@@ -862,10 +1031,11 @@
 
             <!-- 7-Day Limit -->
             <div>
-              <label class="input-label">{{ t('keys.rateLimit7d') }}</label>
+              <label class="input-label" for="key-form-7d">{{ t('keys.rateLimit7d') }}</label>
               <div class="relative">
                 <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
                 <input
+                  id="key-form-7d"
                   v-model.number="formData.rate_limit_7d"
                   type="number"
                   step="0.01"
@@ -907,7 +1077,7 @@
             </div>
 
             <!-- Reset Rate Limit button (edit mode only) -->
-            <div v-if="showEditModal && selectedKey && (selectedKey.rate_limit_5h > 0 || selectedKey.rate_limit_1d > 0 || selectedKey.rate_limit_7d > 0)">
+            <div v-if="showEditModal && selectedKey && (selectedKey.rate_limit_5h > 0 || selectedKey.rate_limit_1d > 0 || selectedKey.rate_limit_7d > 0)" class="be-rate-reset">
               <button
                 type="button"
                 @click="confirmResetRateLimit"
@@ -920,10 +1090,26 @@
         </div>
 
         <!-- Expiration Section -->
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <label class="input-label mb-0">{{ t('keys.expiration') }}</label>
+        <div class="be-rule be-expiry space-y-3">
+          <div class="be-toggle flex items-center justify-between">
+            <label class="input-label mb-0" for="key-form-expiry">
+              <Icon v-if="enhanced" name="clock" :stroke-width="2" aria-hidden="true" />
+              {{ t('keys.expiration') }}
+              <small v-if="enhanced">
+                <template v-if="showEditModal && formData.enable_expiration && selectedKey?.expires_at">
+                  {{ t('keys.currentExpiration') }}
+                  <time :datetime="selectedKey.expires_at" :class="{ 'bk-past': new Date(selectedKey.expires_at) < now }">
+                    {{ formatDateTime(selectedKey.expires_at) }}
+                  </time>
+                </template>
+                <template v-else>{{ t(formData.enable_expiration ? 'keys.editor.expiryHint' : 'keys.noExpiration') }}</template>
+              </small>
+            </label>
             <button
+              id="key-form-expiry"
+              role="switch"
+              :aria-label="t('keys.expiration')"
+              :aria-checked="formData.enable_expiration"
               type="button"
               @click="formData.enable_expiration = !formData.enable_expiration"
               :class="[
@@ -940,13 +1126,14 @@
             </button>
           </div>
 
-          <div v-if="formData.enable_expiration" class="space-y-4 pt-2">
+          <div v-if="formData.enable_expiration" :class="enhanced ? 'be-options' : 'space-y-4 pt-2'">
             <!-- Quick select buttons (for both create and edit mode) -->
-            <div class="flex flex-wrap gap-2">
+            <div class="be-presets flex flex-wrap gap-2">
               <button
                 v-for="days in ['7', '30', '90']"
                 :key="days"
                 type="button"
+                :aria-pressed="formData.expiration_preset === days && (!enhanced || !!formData.expiration_date)"
                 @click="setExpirationDays(parseInt(days))"
                 :class="[
                   'rounded-lg px-3 py-1.5 text-sm transition-colors',
@@ -959,6 +1146,7 @@
               </button>
               <button
                 type="button"
+                :aria-pressed="formData.expiration_preset === 'custom'"
                 @click="formData.expiration_preset = 'custom'"
                 :class="[
                   'rounded-lg px-3 py-1.5 text-sm transition-colors',
@@ -967,23 +1155,26 @@
                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-dark-700 dark:text-gray-400 dark:hover:bg-dark-600'
                 ]"
               >
+                <Icon v-if="enhanced" name="calendar" size="sm" :stroke-width="2" aria-hidden="true" />
                 {{ t('keys.customDate') }}
               </button>
             </div>
 
             <!-- Date picker (always show for precise adjustment) -->
-            <div>
-              <label class="input-label">{{ t('keys.expirationDate') }}</label>
+            <div class="be-date">
+              <label class="input-label" for="key-form-date">{{ t('keys.expirationDate') }}</label>
               <input
+                id="key-form-date"
                 v-model="formData.expiration_date"
+                @input="enhanced && (formData.expiration_preset = 'custom')"
                 type="datetime-local"
                 class="input"
               />
-              <p class="input-hint">{{ t('keys.expirationDateHint') }}</p>
+              <p v-if="!enhanced" class="input-hint">{{ t('keys.expirationDateHint') }}</p>
             </div>
 
             <!-- Current expiration display (only in edit mode) -->
-            <div v-if="showEditModal && selectedKey?.expires_at" class="text-sm">
+            <div v-if="!enhanced && showEditModal && selectedKey?.expires_at" class="text-sm">
               <span class="text-gray-500 dark:text-gray-400">{{ t('keys.currentExpiration') }}: </span>
               <span class="font-medium text-gray-900 dark:text-white">
                 {{ formatDateTime(selectedKey.expires_at) }}
@@ -1024,12 +1215,13 @@
                 d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
               ></path>
             </svg>
+            <Icon v-else-if="enhanced" :name="showEditModal ? 'check' : 'plus'" size="sm" :stroke-width="2.8" aria-hidden="true" />
             {{
               submitting
                 ? t('keys.saving')
                 : showEditModal
-                  ? t('common.update')
-                  : t('common.create')
+                  ? t(enhanced ? 'keys.editor.save' : 'common.update')
+                  : t(enhanced ? 'keys.createKey' : 'common.create')
             }}
           </button>
         </div>
@@ -1094,6 +1286,7 @@
     <!-- CC Switch import options -->
     <BaseDialog
       :show="pendingCcsRow !== null"
+      :overlay-class="enhanced ? 'bk-surface bk-ccs' : undefined"
       :title="t(selectingCodexTransport ? 'keys.ccsClientSelect.transportTitle' : 'keys.ccsClientSelect.title')"
       width="narrow"
       @close="closeCcsClientSelect"
@@ -1102,10 +1295,11 @@
         <p v-if="!selectingCodexTransport" class="text-sm text-gray-600 dark:text-gray-400">
           {{ t('keys.ccsClientSelect.description') }}
         </p>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="bk-clients grid grid-cols-2 gap-3">
           <button
             v-for="option in ccsClientOptions"
             :key="option.clientType"
+            :data-client="option.clientType"
             type="button"
             @click="handleCcsClientSelect(option.clientType)"
             class="flex flex-col items-center gap-2 p-4 rounded-xl border-2 border-gray-200 dark:border-dark-600 hover:border-primary-500 dark:hover:border-primary-500 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-all"
@@ -1117,6 +1311,7 @@
             <span class="text-xs text-gray-500 dark:text-gray-400">{{
               t(`keys.ccsClientSelect.${option.label}Desc`)
             }}</span>
+            <Icon v-if="enhanced" name="chevronRight" size="sm" />
           </button>
         </div>
       </div>
@@ -1132,17 +1327,23 @@
     <!-- Group Selector Dropdown (Teleported to body to avoid overflow clipping) -->
     <Teleport to="body">
       <div
-        v-if="groupSelectorKeyId !== null && dropdownPosition"
+        v-if="selectedKeyForGroup && dropdownPosition"
         ref="dropdownRef"
+        :class="{ 'bk-surface bk-pop bk-group-pop': enhanced }"
+        @keydown.esc="closeKeyGroup"
         class="animate-in fade-in slide-in-from-top-2 fixed z-[100000020] w-max max-w-[calc(100vw-16px)] overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-black/5 duration-200 sm:min-w-[380px] dark:bg-dark-800 dark:ring-white/10"
         style="pointer-events: auto !important;"
         :style="{
           top: dropdownPosition.top !== undefined ? dropdownPosition.top + 'px' : undefined,
           bottom: dropdownPosition.bottom !== undefined ? dropdownPosition.bottom + 'px' : undefined,
-          left: dropdownPosition.left + 'px'
+          left: dropdownPosition.left + 'px',
+          maxHeight: enhanced ? dropdownPosition.height + 'px' : undefined
         }"
       >
         <!-- Search box -->
+        <div v-if="enhanced" class="bk-menu-heading">
+          <Icon name="cube" size="sm" />{{ t('keys.selectGroup') }}<span>{{ filteredGroupOptions.length }}</span>
+        </div>
         <div class="border-b border-gray-100 p-2 dark:border-dark-700">
           <div class="relative">
             <svg class="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -1150,6 +1351,8 @@
             </svg>
             <input
               v-model="groupSearchQuery"
+              ref="groupSearchInput"
+              :aria-label="t('keys.searchGroup')"
               type="text"
               class="w-full rounded-lg border border-gray-200 bg-gray-50 py-1.5 pl-8 pr-3 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-primary-300 focus:ring-1 focus:ring-primary-300 dark:border-dark-600 dark:bg-dark-700 dark:text-white dark:placeholder-gray-500 dark:focus:border-primary-600 dark:focus:ring-primary-600"
               :placeholder="t('keys.searchGroup')"
@@ -1163,6 +1366,7 @@
             v-for="option in filteredGroupOptions"
             :key="option.value ?? 'null'"
             @click="changeGroup(selectedKeyForGroup!, option.value)"
+            :aria-pressed="selectedKeyForGroup?.group_id === option.value"
             :class="[
               'flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors',
               'border-b border-gray-100 last:border-0 dark:border-dark-700',
@@ -1201,8 +1405,11 @@
 </template>
 
 <script setup lang="ts">
-	import { ref, reactive, computed, watch, onMounted, onUnmounted, type ComponentPublicInstance } from 'vue'
+import { ref, reactive, computed, nextTick, watch, onMounted, onUnmounted, type ComponentPublicInstance } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 	import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import { displayBrand } from '@/utils/branding'
 	import { useAppStore } from '@/stores/app'
 	import { useOnboardingStore } from '@/stores/onboarding'
 	import { useClipboard } from '@/composables/useClipboard'
@@ -1212,6 +1419,14 @@ const { t } = useI18n()
 import { keysAPI, authAPI, usageAPI, userGroupsAPI } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import TablePageLayout from '@/components/layout/TablePageLayout.vue'
+import { skin } from '@/composables/appearance'
+import { sanitizeUrl as cleanDocsUrl } from '@/utils/url'
+import PixelHero from '@/components/user/drift/PixelHero.vue'
+import { art } from '@/components/user/drift/pixelArt'
+import BoltKeysHero from '@/components/user/keys/BoltKeysHero.vue'
+import BoltKeyCopy from '@/components/user/keys/BoltKeyCopy.vue'
+import BoltKeyTime from '@/components/user/keys/BoltKeyTime.vue'
+import BoltKeyMore from '@/components/user/keys/BoltKeyMore.vue'
 import BulkEditKeysModal from '@/components/keys/BulkEditKeysModal.vue'
 	import DataTable from '@/components/common/DataTable.vue'
 	import Pagination from '@/components/common/Pagination.vue'
@@ -1263,6 +1478,10 @@ interface GroupOption {
 const appStore = useAppStore()
 const onboardingStore = useOnboardingStore()
 const { copyToClipboard: clipboardCopy } = useClipboard()
+const pixelEndpoint = computed(() => publicSettings.value?.api_base_url || window.location.origin)
+const pixelDocs = computed(() => cleanDocsUrl(publicSettings.value?.doc_url || ''))
+const enhanced = computed(() => skin.value !== 'classic')
+const compactKeys = useMediaQuery('(max-width: 1119px)')
 
 const allColumns = computed<Column[]>(() => [
   { key: 'name', label: t('common.name'), sortable: true },
@@ -1355,8 +1574,14 @@ const toggleColumn = (key: string) => {
 const isColumnVisible = (key: string) => !hiddenColumns.has(key)
 
 const columns = computed<Column[]>(() =>
-  allColumns.value.filter((col) => ALWAYS_VISIBLE_COLUMNS.has(col.key) || !hiddenColumns.has(col.key))
+  allColumns.value
+    .filter((col) => ALWAYS_VISIBLE_COLUMNS.has(col.key) || !hiddenColumns.has(col.key))
+    .map((col) => enhanced.value ? { ...col, class: `bk-col-${col.key}` } : col)
 )
+
+const sortOptions = computed(() => columns.value
+  .filter(column => column.sortable)
+  .map(({ key, label }) => ({ value: key, label })))
 
 const apiKeys = ref<ApiKey[]>([])
 const selectedIds = ref<number[]>([])
@@ -1399,8 +1624,11 @@ const filterSearch = ref('')
 const filterStatus = ref('')
 const filterGroupId = ref<string | number>('')
 
+const route = useRoute()
+const router = useRouter()
 const showCreateModal = ref(false)
 const showEditModal = ref(false)
+const keyFormTitle = computed(() => t(showEditModal.value ? 'keys.editKey' : 'keys.createKey'))
 const showDeleteDialog = ref(false)
 const showResetQuotaDialog = ref(false)
 const showResetRateLimitDialog = ref(false)
@@ -1435,7 +1663,8 @@ const groupSelectorKeyId = ref<number | null>(null)
 const publicSettings = ref<PublicSettings | null>(null)
 const dropdownRef = ref<HTMLElement | null>(null)
 const columnDropdownRef = ref<HTMLElement | null>(null)
-const dropdownPosition = ref<{ top?: number; bottom?: number; left: number } | null>(null)
+const groupSearchInput = ref<HTMLInputElement>()
+const dropdownPosition = ref<{ top?: number; bottom?: number; left: number; height: number } | null>(null)
 const groupButtonRefs = ref<Map<number, HTMLElement>>(new Map())
 let abortController: AbortController | null = null
 
@@ -1766,6 +1995,28 @@ const toggleKeyStatus = async (key: ApiKey) => {
   }
 }
 
+const closeKeyGroup = () => {
+  if (groupSelectorKeyId.value !== null) groupButtonRefs.value.get(groupSelectorKeyId.value)?.focus({ preventScroll: true })
+  groupSelectorKeyId.value = null
+  dropdownPosition.value = null
+}
+
+// The menu is teleported, so dismiss it when the underlying row moves away.
+watch(groupSelectorKeyId, (id, _, cleanup) => {
+  if (!enhanced.value || id === null) return
+  const dismiss = (event: Event) => {
+    if (event.target instanceof Node && dropdownRef.value?.contains(event.target)) return
+    groupSelectorKeyId.value = null
+    dropdownPosition.value = null
+  }
+  window.addEventListener('scroll', dismiss, true)
+  window.addEventListener('resize', dismiss)
+  cleanup(() => {
+    window.removeEventListener('scroll', dismiss, true)
+    window.removeEventListener('resize', dismiss)
+  })
+})
+
 const openGroupSelector = (key: ApiKey) => {
   if (groupSelectorKeyId.value === key.id) {
     groupSelectorKeyId.value = null
@@ -1785,18 +2036,19 @@ const openGroupSelector = (key: ApiKey) => {
         // Not enough space below, pop upward
         dropdownPosition.value = {
           bottom: window.innerHeight - rect.top + 4,
-          left
+          left, height: spaceAbove - 16
         }
       } else {
         // Default: pop downward
         dropdownPosition.value = {
           top: rect.bottom + 4,
-          left
+          left, height: spaceBelow - 16
         }
       }
     }
     groupSelectorKeyId.value = key.id
     groupSearchQuery.value = ''
+    if (enhanced.value) void nextTick(() => groupSearchInput.value?.focus({ preventScroll: true }))
   }
 }
 
@@ -1829,6 +2081,12 @@ const closeGroupSelector = (event: MouseEvent) => {
 const confirmDelete = (key: ApiKey) => {
   selectedKey.value = key
   showDeleteDialog.value = true
+}
+
+function handleMoreAction(row: ApiKey, action: 'toggle' | 'edit' | 'delete') {
+  if (action === 'edit') editKey(row)
+  else if (action === 'delete') confirmDelete(row)
+  else void toggleKeyStatus(row)
 }
 
 const handleSubmit = async () => {
@@ -2059,7 +2317,7 @@ const executeCcsImport = (row: ApiKey, clientType: CcSwitchClientType) => {
   const platform = row.group?.platform || 'anthropic'
 
   const usageScript = CC_SWITCH_USAGE_SCRIPT
-  const providerName = (publicSettings.value?.site_name || 'sub2api').trim() || 'sub2api'
+  const providerName = displayBrand(publicSettings.value?.site_name)
   const deeplink = buildCcSwitchImportDeeplink({
     baseUrl,
     platform,
@@ -2107,6 +2365,10 @@ function formatResetTime(resetAt: string | null): string {
 }
 
 onMounted(() => {
+  if (route?.query?.create === '1') {
+    showCreateModal.value = true
+    void router.replace({ query: { ...route.query, create: undefined }, hash: route.hash })
+  }
   loadSavedColumns()
   loadApiKeys()
   loadGroups()
@@ -2121,3 +2383,6 @@ onUnmounted(() => {
   if (resetTimer) clearInterval(resetTimer)
 })
 </script>
+
+<style src="@/components/user/keys/boltKeys.css"></style>
+<style src="@/components/user/keys/boltKeyEditor.css"></style>

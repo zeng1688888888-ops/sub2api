@@ -1,30 +1,51 @@
 <template>
   <AppLayout>
-    <MonitorHero
-      :overall-status="overallStatus"
-      :interval-seconds="DEFAULT_INTERVAL_SECONDS"
-      :window="currentWindow"
+    <template v-if="enhanced" #heading>
+      <BoltMonitorHeading
+        v-model:window="currentWindow"
+        :loading="loading"
+        :auto-refresh="autoRefresh"
+        @refresh="refresh()"
+      />
+    </template>
+    <BoltMonitorFleet
+      v-if="enhanced"
+      :items="items"
       :loading="loading"
-      :auto-refresh="autoRefresh"
-      @update:window="handleWindowChange"
+      :load-failed="loadFailed"
+      :window="currentWindow"
+      :detail-cache="detailCache"
+      :detail-errors="detailErrors"
+      @request-details="requestDetails"
       @refresh="refresh()"
     />
+    <template v-else>
+      <MonitorHero
+        :overall-status="overallStatus"
+        :interval-seconds="DEFAULT_INTERVAL_SECONDS"
+        :window="currentWindow"
+        :loading="loading"
+        :auto-refresh="autoRefresh"
+        @update:window="currentWindow = $event"
+        @refresh="refresh()"
+      />
 
-    <MonitorCardGrid
-      :items="items"
-      :window="currentWindow"
-      :countdown-seconds="countdown"
-      :loading="loading"
-      :detail-cache="detailCache"
-      @card-click="openDetail"
-    />
+      <MonitorCardGrid
+        :items="items"
+        :window="currentWindow"
+        :countdown-seconds="countdown"
+        :loading="loading"
+        :detail-cache="detailCache"
+        @card-click="openDetail"
+      />
 
-    <MonitorDetailDialog
-      :show="showDetail"
-      :monitor-id="detailTarget?.id ?? null"
-      :title="detailTitle"
-      @close="closeDetail"
-    />
+      <MonitorDetailDialog
+        :show="showDetail"
+        :monitor-id="detailTarget?.id ?? null"
+        :title="detailTitle"
+        @close="closeDetail"
+      />
+    </template>
   </AppLayout>
 </template>
 
@@ -44,6 +65,9 @@ import MonitorHero, {
   type MonitorWindow,
   type OverallStatus,
 } from '@/components/user/monitor/MonitorHero.vue'
+import { skin } from '@/composables/appearance'
+import BoltMonitorHeading from '@/components/user/monitor/BoltMonitorHeading.vue'
+import BoltMonitorFleet from '@/components/user/monitor/BoltMonitorFleet.vue'
 import MonitorCardGrid from '@/components/user/monitor/MonitorCardGrid.vue'
 import MonitorDetailDialog from '@/components/user/MonitorDetailDialog.vue'
 import { DEFAULT_INTERVAL_SECONDS, STATUS_OPERATIONAL } from '@/constants/channelMonitor'
@@ -53,10 +77,14 @@ const { t } = useI18n()
 const appStore = useAppStore()
 
 // ── State ──
+const enhanced = computed(() => skin.value !== 'classic')
+const loadFailed = ref(false)
+const detailErrors = reactive(new Set<number>())
+const pending = new Set<number>()
 const items = ref<UserMonitorView[]>([])
 const loading = ref(false)
 const currentWindow = ref<MonitorWindow>('7d')
-const detailCache = reactive<Record<number, UserMonitorDetail>>({})
+const detailCache = ref<Record<number, UserMonitorDetail>>({})
 const showDetail = ref(false)
 const detailTarget = ref<UserMonitorView | null>(null)
 
@@ -87,7 +115,7 @@ const detailTitle = computed(() => {
 })
 
 // ── Loaders ──
-async function reload(silent = false) {
+async function refresh(silent = false) {
   if (abortController) abortController.abort()
   const ctrl = new AbortController()
   abortController = ctrl
@@ -95,10 +123,16 @@ async function reload(silent = false) {
   try {
     const res = await listChannelMonitorViews({ signal: ctrl.signal })
     if (ctrl.signal.aborted || abortController !== ctrl) return
+    loadFailed.value = false
+    // A list response starts a new snapshot. Even previously opened pages can have new rates.
+    pending.clear()
+    detailErrors.clear()
+    detailCache.value = {}
     items.value = res.items || []
   } catch (err: unknown) {
     const e = err as { name?: string; code?: string }
     if (e?.name === 'AbortError' || e?.code === 'ERR_CANCELED') return
+    loadFailed.value = true
     appStore.showError(extractApiErrorMessage(err, t('channelStatus.loadError')))
   } finally {
     if (abortController === ctrl) {
@@ -109,33 +143,28 @@ async function reload(silent = false) {
   }
 }
 
-async function refresh(silent = false) {
-  await reload(silent)
-  // After base reload, refresh any cached detail records so non-7d availability
-  // values stay in sync without forcing the user to switch tabs again.
-  if (currentWindow.value !== '7d') {
-    await Promise.all(items.value.map(it => loadDetail(it.id, true)))
+function requestDetails(ids: number[]) {
+  for (const id of ids) {
+    if (!detailCache.value[id] && !pending.has(id)) void loadDetail(id)
   }
 }
 
-async function loadDetail(id: number, force = false) {
-  if (!force && detailCache[id]) return
+async function loadDetail(id: number) {
+  const snapshot = detailCache.value
+  pending.add(id)
+  detailErrors.delete(id)
   try {
-    detailCache[id] = await fetchChannelMonitorDetail(id)
+    const detail = await fetchChannelMonitorDetail(id)
+    if (snapshot === detailCache.value) snapshot[id] = detail
   } catch (err: unknown) {
-    appStore.showError(extractApiErrorMessage(err, t('channelStatus.detailLoadError')))
+    if (snapshot !== detailCache.value) return
+    if (!enhanced.value || !detailErrors.size) {
+      appStore.showError(extractApiErrorMessage(err, t('channelStatus.detailLoadError')))
+    }
+    detailErrors.add(id)
+  } finally {
+    if (snapshot === detailCache.value) pending.delete(id)
   }
-}
-
-async function ensureDetailsForWindow() {
-  if (currentWindow.value === '7d') return
-  await Promise.all(items.value.map(it => loadDetail(it.id)))
-}
-
-// ── Handlers ──
-async function handleWindowChange(value: MonitorWindow) {
-  currentWindow.value = value
-  await ensureDetailsForWindow()
 }
 
 function openDetail(row: UserMonitorView) {
@@ -148,8 +177,9 @@ function closeDetail() {
   detailTarget.value = null
 }
 
-watch(items, () => {
-  void ensureDetailsForWindow()
+watch([items, currentWindow, enhanced], () => {
+  if (!enhanced.value && currentWindow.value !== '7d') requestDetails(items.value.map(item => item.id))
+  if (enhanced.value) closeDetail()
 })
 
 watch(
@@ -161,13 +191,14 @@ watch(
 )
 
 onMounted(() => {
-  void reload(false)
+  void refresh(false)
   if (appStore.cachedPublicSettings?.channel_monitor_enabled !== false) {
     autoRefresh.setEnabled(autoRefresh.enabled.value)
   }
 })
 
 onBeforeUnmount(() => {
+  detailCache.value = {}
   if (abortController) abortController.abort()
 })
 </script>

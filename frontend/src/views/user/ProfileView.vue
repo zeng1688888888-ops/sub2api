@@ -1,5 +1,11 @@
 <template>
   <AppLayout>
+    <template v-if="skin === 'drift'" #heading>
+      <PixelHero kind="profile">
+        <div class="pixel-row"><img class="pixel-icon" :src="art.profile" alt="" />{{ t('nav.profile') }}</div>
+        <h2>{{ user?.username || user?.email?.split('@')[0] || 'velora' }}</h2>
+      </PixelHero>
+    </template>
     <div
       data-testid="profile-shell"
       class="mx-auto max-w-[950px] space-y-6"
@@ -53,6 +59,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Icon } from '@/components/icons'
+import { skin } from '@/composables/appearance'
+import PixelHero from '@/components/user/drift/PixelHero.vue'
+import { art } from '@/components/user/drift/pixelArt'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import ProfileBalanceNotifyCard from '@/components/user/profile/ProfileBalanceNotifyCard.vue'
 import ProfileInfoCard from '@/components/user/profile/ProfileInfoCard.vue'
@@ -90,7 +99,7 @@ onMounted(async () => {
       if (!settings) {
         return
       }
-      contactInfo.value = settings.contact_info || ''
+      contactInfo.value = settings.contact_info?.trim() ?? ''
       balanceLowNotifyEnabled.value = settings.balance_low_notify_enabled ?? false
       systemDefaultThreshold.value = settings.balance_low_notify_threshold ?? 0
       linuxdoOAuthEnabled.value = settings.linuxdo_oauth_enabled ?? false

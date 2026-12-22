@@ -32,8 +32,8 @@
     </template>
 
     <template v-else>
-      <div v-if="selectable" class="flex items-center justify-end gap-2 px-1">
-        <label class="flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300">
+      <div v-if="selectable || $slots['mobile-sort']" class="flex items-center justify-end gap-2 px-1">
+        <label v-if="selectable" class="flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300">
           <input
             type="checkbox"
             class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-dark-600 dark:bg-dark-800"
@@ -44,6 +44,7 @@
           />
           <span>{{ t('common.selectAll') }}</span>
         </label>
+        <slot name="mobile-sort" :sort-key="sortKey" :sort-order="sortOrder" :sort="handleSort" />
       </div>
       <div
         v-for="(row, index) in sortedData"
@@ -272,7 +273,7 @@ import Icon from '@/components/icons/Icon.vue'
 const { t } = useI18n()
 
 const desktopViewportQuery = '(min-width: 768px)'
-const isDesktopViewport = ref(
+const matchesDesktop = ref(
   typeof window === 'undefined' ? true : window.matchMedia(desktopViewportQuery).matches
 )
 
@@ -404,9 +405,9 @@ const attachDesktopTableTracking = () => {
 onMounted(() => {
   if (typeof window !== 'undefined') {
     desktopViewportMediaQuery = window.matchMedia(desktopViewportQuery)
-    isDesktopViewport.value = desktopViewportMediaQuery.matches
+    matchesDesktop.value = desktopViewportMediaQuery.matches
     desktopViewportListener = (event: MediaQueryListEvent) => {
-      isDesktopViewport.value = event.matches
+      matchesDesktop.value = event.matches
     }
     if (typeof desktopViewportMediaQuery.addEventListener === 'function') {
       desktopViewportMediaQuery.addEventListener('change', desktopViewportListener)
@@ -433,6 +434,8 @@ interface Props {
   columns: Column[]
   data: any[]
   loading?: boolean
+  /** Use cards when the page needs more space than the default desktop breakpoint allows. */
+  forceCards?: boolean
   stickyFirstColumn?: boolean
   stickyActionsColumn?: boolean
   expandableActions?: boolean
@@ -484,6 +487,7 @@ const props = withDefaults(defineProps<Props>(), {
   selectedKeys: () => []
 })
 
+const isDesktopViewport = computed(() => matchesDesktop.value && !props.forceCards)
 const sortKey = ref<string>('')
 const sortOrder = ref<'asc' | 'desc'>('asc')
 const actionsExpanded = ref(false)

@@ -20,6 +20,7 @@ func RegisterAdminRoutes(
 	settingService *service.SettingService,
 	panelRateLimiter *middleware.PanelRateLimiter,
 ) {
+	registerOpenAIOAuthReauthWorkerRoutes(v1, h)
 	// 插件 UI 使用短时能力 URL，仅提供经过安装校验的静态资源。
 	v1.GET("/plugin-ui/:token/*path", h.Admin.Plugin.ServeUIAsset)
 
@@ -36,6 +37,7 @@ func RegisterAdminRoutes(
 		// 部署与运营合规确认
 		registerAdminComplianceRoutes(admin, h)
 
+		registerCredentialOperationsRoutes(admin, h)
 		// 仪表盘
 		registerDashboardRoutes(admin, h)
 

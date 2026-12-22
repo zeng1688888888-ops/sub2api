@@ -1,0 +1,8 @@
+FROM python:3.12-slim-bookworm
+
+WORKDIR /app
+COPY tools/openai_oauth_reauth_worker.py /app/openai_oauth_reauth_worker.py
+RUN useradd --uid 10001 --no-create-home worker
+USER worker
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+ENTRYPOINT ["python", "/app/openai_oauth_reauth_worker.py"]

@@ -1,4 +1,67 @@
 export default {
+  pixel: {
+    workspace: '工作台',
+    account: '我的账户',
+    custom: '自定义页面',
+    modelDetail: '模型明细',
+    detail: '完整明细',
+    points: '查看趋势明细',
+    revealCharts: '展开图表',
+    collapseCharts: '收起图表',
+    connect: 'API 接入地址',
+    helloAM: '早上好，{name}',
+    helloPM: '下午好，{name}',
+    helloNight: '晚上好，{name}',
+    retry: '重新加载',
+    allTime: '累计',
+    cacheInfo: '缓存明细',
+    time: '时间',
+    activeKeys: '启用 {count}',
+    inactiveKeys: '停用 {count}',
+  },
+  velora: {
+    scrollBack: '向左滚动导航',
+    scrollForward: '向右滚动导航',
+    home: '首页',
+    more: '更多',
+    topUp: '充值',
+    usage: '用量明细',
+    cost: '费用',
+    theme: '选择主题',
+    currentTheme: '使用中',
+    defaultTheme: '默认',
+    bolt: '闪电兔俱乐部',
+    drift: '像素漫游',
+    classic: '经典原版',
+    quick: '快速接入',
+    contact: '联系方式',
+    qqMessage: '发消息',
+    qqGroup: 'QQ群',
+    qqViewGroup: '查看群聊',
+    sample: '接入示例',
+    switchModels: '切换 AI 模型，',
+    keepKey: '不用换密钥。',
+    replay: '重播',
+    subtitle: '一个密钥，接入多种 AI 模型。',
+    intro: '切换模型、管理密钥、查看费用，都在这里。',
+    connect: '一个密钥，连接多个模型',
+    bunny: '拖动闪电兔转身，点击让它挥手',
+    robot: '和机器人打招呼',
+    hello: '你好呀！',
+    go: '一起出发！',
+    night: '晚安呀！',
+    stars: '去看星星！',
+    greet: '你好，{name}',
+    details: '查看详细统计',
+    days: '{count} 天',
+    trend: '{metric}趋势',
+    reveal: '显示余额',
+    hide: '隐藏余额',
+    hint: '选择模型和密钥后，在客户端填入以下接口地址。',
+    getKey: '获取 API 密钥',
+    copied: '已复制',
+    keyUsage: '密钥用量',
+  },
   batchImageGuide: {
     title: '图片批量生成',
     description: '一次提交多条提示词，任务完成后可统一下载图片结果'
@@ -16,7 +79,7 @@ export default {
     goToDashboard: '进入控制台',
     // 新增：面向用户的价值主张
     heroSubtitle: '一个密钥，畅用多个 AI 模型',
-    heroDescription: '无需管理多个订阅账号，一站式接入 Claude、GPT、Gemini 等主流 AI 服务',
+    heroDescription: '接入 Claude、GPT 和 Gemini 等模型，\n无需分别管理多个平台的订阅账号。',
     tags: {
       subscriptionToApi: '订阅转 API',
       stickySession: '会话保持',
@@ -51,11 +114,11 @@ export default {
     },
     features: {
       unifiedGateway: '一键接入',
-      unifiedGatewayDesc: '获取一个 API 密钥，即可调用所有已接入的 AI 模型，无需分别申请。',
+      unifiedGatewayDesc: '一个 API 密钥可调用多种模型，\n无需向各个平台单独申请。',
       multiAccount: '稳定可靠',
-      multiAccountDesc: '智能调度多个上游账号，自动切换和负载均衡，告别频繁报错。',
+      multiAccountDesc: '请求由多个上游账号分担，\n出现故障时自动切换账号。',
       balanceQuota: '用多少付多少',
-      balanceQuotaDesc: '按实际使用量计费，支持设置配额上限，团队用量一目了然。'
+      balanceQuotaDesc: '按实际用量计费，可设置配额上限，\n随时查看团队用量。'
     },
     // 优势对比
     comparison: {
@@ -192,8 +255,8 @@ export default {
 
   // Setup Wizard
   setup: {
-    title: 'Sub2API 安装向导',
-    description: '配置您的 Sub2API 实例',
+    title: 'velora 安装向导',
+    description: '配置您的 velora 实例',
     database: {
       title: '数据库配置',
       description: '连接到您的 PostgreSQL 数据库',

@@ -1,5 +1,11 @@
 <template>
   <AppLayout>
+    <template v-if="skin === 'drift'" #heading>
+      <PixelHero kind="affiliate">
+        <div class="pixel-row"><img class="pixel-icon" :src="art.invite" alt="" />{{ t('nav.affiliate') }}</div>
+        <h2>{{ t('affiliate.title') }}</h2>
+      </PixelHero>
+    </template>
     <div class="space-y-6">
       <div v-if="loading" class="flex justify-center py-12">
         <div
@@ -45,7 +51,7 @@
         </div>
 
         <div class="card p-6">
-          <h3 class="text-base font-semibold text-gray-900 dark:text-white">{{ t('affiliate.title') }}</h3>
+          <h3 v-if="skin !== 'drift'" class="text-base font-semibold text-gray-900 dark:text-white">{{ t('affiliate.title') }}</h3>
           <p class="mt-1 text-sm text-gray-500 dark:text-dark-400">{{ t('affiliate.description') }}</p>
 
           <div class="mt-5 grid gap-4 md:grid-cols-2">
@@ -142,6 +148,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { skin } from '@/composables/appearance'
+import PixelHero from '@/components/user/drift/PixelHero.vue'
+import { art } from '@/components/user/drift/pixelArt'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import Icon from '@/components/icons/Icon.vue'
 import userAPI from '@/api/user'

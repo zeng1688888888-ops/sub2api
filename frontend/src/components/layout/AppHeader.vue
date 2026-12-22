@@ -1,8 +1,8 @@
 <template>
-  <header class="glass sticky top-0 z-30 border-b border-gray-200/50 dark:border-dark-700/50">
+  <header :class="{ 'app-header': !adminPage }" class="glass sticky top-0 z-30 border-b border-gray-200/50 dark:border-dark-700/50">
     <div class="flex h-16 items-center justify-between gap-2 px-2 sm:px-4 md:px-6">
-      <!-- Left: Mobile Menu Toggle + Page Title -->
-      <div class="flex shrink-0 items-center gap-2 sm:gap-4">
+      <slot v-if="$slots.navigation" name="navigation" />
+      <div v-else :class="adminPage ? 'shrink-0' : 'header-title min-w-0'" class="flex items-center gap-2 sm:gap-4">
         <button
           @click="toggleMobileSidebar"
           class="btn-ghost btn-icon lg:hidden"
@@ -11,7 +11,10 @@
           <Icon name="menu" size="md" />
         </button>
 
-        <div class="hidden lg:block">
+        <button v-if="skin === 'drift' && !authStore.isAdmin" type="button" class="hidden lg:inline-flex p-1" :aria-label="t(appStore.sidebarCollapsed ? 'nav.expand' : 'nav.collapse')" @click="appStore.toggleSidebar()">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M8 3v14"/></svg>
+        </button>
+        <div class="hidden lg:block" :class="{ 'min-w-0 truncate': !adminPage }">
           <h1 class="text-lg font-semibold text-gray-900 dark:text-white">
             {{ pageTitle }}
           </h1>
@@ -21,8 +24,10 @@
         </div>
       </div>
 
-      <!-- Right: Announcements + Docs + Language + Subscriptions + Balance + User Dropdown -->
-      <div class="flex min-w-0 items-center gap-1 sm:gap-3">
+      <!-- Page action and account tools -->
+      <div :class="adminPage ? 'min-w-0' : 'header-actions'" class="flex items-center gap-1 sm:gap-3">
+        <slot name="action" />
+        <AppearanceSwitch v-if="!adminPage" />
         <!-- Announcement Bell -->
         <AnnouncementBell v-if="user" />
 
@@ -30,6 +35,8 @@
         <a
           v-if="docUrl"
           :href="docUrl"
+          :aria-label="t('nav.docs')"
+          :title="t('nav.docs')"
           target="_blank"
           rel="noopener noreferrer"
           class="hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-dark-400 dark:hover:bg-dark-800 dark:hover:text-white sm:flex"
@@ -51,15 +58,16 @@
         </router-link>
 
         <!-- Language Switcher -->
-        <LocaleSwitcher />
+        <LocaleSwitcher class="header-locale" />
 
         <!-- Subscription Progress (for users with active subscriptions; not mounted at all when the feature is off) -->
-        <SubscriptionProgressMini v-if="user && subscriptionFeatureEnabled" />
+        <SubscriptionProgressMini class="header-subscription" v-if="user && subscriptionFeatureEnabled" />
 
         <!-- Balance Display -->
         <div
           v-if="user"
-          class="group relative hidden items-center gap-2 rounded-xl bg-primary-50 px-3 py-1.5 dark:bg-primary-900/20 sm:flex"
+          class="header-balance group relative hidden items-center gap-2 rounded-xl bg-primary-50 px-3 py-1.5 dark:bg-primary-900/20 sm:flex"
+          tabindex="0"
         >
           <svg
             class="h-4 w-4 text-primary-600 dark:text-primary-400"
@@ -79,12 +87,18 @@
           </span>
           <span
             v-if="frozenBalance > 0"
-            class="rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-200"
+            :title="balanceFrozenLabel"
+            class="header-frozen rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-200"
           >
-            {{ balanceFrozenLabel }}
+            <template v-if="$slots.navigation">
+              <Icon name="lock" size="xs" aria-hidden="true" />
+              <span class="sr-only">{{ balanceFrozenText }}</span>
+              {{ formatHeaderMoney(frozenBalance) }}
+            </template>
+            <template v-else>{{ balanceFrozenLabel }}</template>
           </span>
           <div
-            class="pointer-events-none absolute right-0 top-full mt-2 hidden w-56 rounded-lg border border-gray-200 bg-white p-3 text-xs shadow-lg group-hover:block dark:border-dark-700 dark:bg-dark-800"
+            class="pointer-events-none absolute right-0 top-full mt-2 hidden w-56 rounded-lg border border-gray-200 bg-white p-3 text-xs shadow-lg group-hover:block group-focus:block dark:border-dark-700 dark:bg-dark-800"
           >
             <div class="flex items-center justify-between">
               <span class="text-gray-500 dark:text-dark-400">{{ balanceAvailableText }}</span>
@@ -104,23 +118,25 @@
         </div>
 
         <!-- User Dropdown -->
-        <div v-if="user" class="relative" ref="dropdownRef">
+        <div v-if="user" class="header-user relative" ref="dropdownRef" @keydown.esc="closeDropdown">
           <button
             @click="toggleDropdown"
             class="flex items-center gap-2 rounded-xl p-1.5 transition-colors hover:bg-gray-100 dark:hover:bg-dark-800"
             :aria-label="t('common.userMenu')"
+            :aria-expanded="dropdownOpen"
           >
-            <div class="flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 text-sm font-medium text-white shadow-sm">
+            <div :class="adminPage ? 'font-medium' : 'header-avatar font-semibold'" class="flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 text-sm text-white shadow-sm">
               <img
                 v-if="avatarUrl"
                 :src="avatarUrl"
                 :alt="displayName"
                 class="h-full w-full object-cover"
               >
+              <img v-else-if="skin === 'drift' && !authStore.isAdmin" class="pixel-icon" src="@/assets/velora/pixel/profile.png" alt="" />
               <span v-else>{{ userInitials }}</span>
             </div>
-            <div class="hidden text-left md:block">
-              <div class="text-sm font-medium text-gray-900 dark:text-white">
+            <div class="header-identity hidden text-left md:block">
+              <div class="truncate text-sm font-medium text-gray-900 dark:text-white" :title="displayName">
                 {{ displayName }}
               </div>
               <div class="text-xs text-gray-500 dark:text-dark-400">
@@ -155,6 +171,9 @@
               </div>
 
               <div class="py-1">
+                <router-link v-if="!adminPage && !appStore.backendModeEnabled" to="/home" class="dropdown-item" @click="closeDropdown">
+                  <Icon name="home" size="sm" />{{ t('velora.home') }}
+                </router-link>
                 <router-link to="/profile" @click="closeDropdown" class="dropdown-item">
                   <Icon name="user" size="sm" />
                   {{ t('nav.profile') }}
@@ -249,6 +268,10 @@
       </div>
     </div>
   </header>
+  <div v-if="$slots.navigation" :class="showPageTitle ? 'page-intro' : 'sr-only'">
+    <h1 class="truncate text-lg font-semibold">{{ pageTitle }}</h1>
+    <p v-if="showPageTitle && pageDescription" class="truncate text-xs text-gray-500 dark:text-dark-400">{{ pageDescription }}</p>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -257,6 +280,8 @@ import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAppStore, useAuthStore, useOnboardingStore } from '@/stores'
 import { useAdminSettingsStore } from '@/stores/adminSettings'
+import { adminPage, skin, balanceMasked } from '@/composables/appearance'
+import AppearanceSwitch from '@/components/velora/AppearanceSwitch.vue'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import SubscriptionProgressMini from '@/components/common/SubscriptionProgressMini.vue'
 import AnnouncementBell from '@/components/common/AnnouncementBell.vue'
@@ -265,6 +290,8 @@ import { sanitizeUrl } from '@/utils/url'
 import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
 import { resolveRouteMetaKeys } from '@/router/title'
 import { resolveSiteBillingMode } from '@/utils/siteBillingMode'
+
+withDefaults(defineProps<{ showPageTitle?: boolean }>(), { showPageTitle: true })
 
 const router = useRouter()
 const route = useRoute()
@@ -277,7 +304,7 @@ const onboardingStore = useOnboardingStore()
 const user = computed(() => authStore.user)
 const dropdownOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
-const contactInfo = computed(() => appStore.contactInfo)
+const contactInfo = computed(() => appStore.contactInfo?.trim())
 const docUrl = computed(() => sanitizeUrl(appStore.docUrl))
 const modelPlazaEnabled = computed(() => isFeatureFlagEnabled(FeatureFlags.modelPlaza))
 const avatarUrl = computed(() => user.value?.avatar_url?.trim() || '')
@@ -374,6 +401,7 @@ function handleReplayGuide() {
 }
 
 function formatHeaderMoney(value: number) {
+  if (balanceMasked.value) return '••••••'
   if (!Number.isFinite(value)) return '$0.00'
   return `$${value.toFixed(2)}`
 }

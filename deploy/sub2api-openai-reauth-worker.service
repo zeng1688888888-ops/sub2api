@@ -1,0 +1,24 @@
+[Unit]
+Description=Sub2API configured login service worker
+After=network-online.target sub2api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sub2api
+Group=sub2api
+EnvironmentFile=/etc/sub2api/reauth-worker.env
+ExecStart=/usr/bin/python3 /opt/sub2api/openai_oauth_reauth_worker.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+KillMode=control-group
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+CapabilityBoundingSet=
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

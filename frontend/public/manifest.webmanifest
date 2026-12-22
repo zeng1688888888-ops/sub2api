@@ -1,4 +1,6 @@
 {
+  "name": "velora",
+  "short_name": "velora",
   "scope": "/",
   "display": "standalone"
 }

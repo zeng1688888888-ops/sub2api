@@ -1,0 +1,134 @@
+.sparkBit {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  width: 32px;
+  height: 39px;
+  clip-path: polygon(60% 0, 0 60%, 40% 54%, 17% 100%, 100% 30%, 61% 36%, 98% 0);
+}
+.sparkBit:nth-child(odd) {
+  clip-path: polygon(50% 0, 62% 37%, 100% 50%, 62% 62%, 50% 100%, 37% 62%, 0 50%, 37% 37%);
+}
+.sparkBit.boxBit {
+  clip-path: none;
+  width: 8px;
+  height: 8px;
+  box-shadow: 0 2px #48347488;
+}
+@keyframes sp-rock {
+  0%,
+  100% {
+    translate: 0 1px;
+    rotate: 0deg;
+  }
+  50% {
+    translate: 0 -7px;
+    rotate: 1.6deg;
+  }
+}
+@keyframes sp-cloud {
+  0% {
+    transform: translateX(-1%);
+  }
+  100% {
+    transform: translateX(1%);
+  }
+}
+@keyframes sp-glint {
+  0%,
+  27%,
+  60%,
+  100% {
+    opacity: 0;
+    scale: 0.15;
+  }
+  40% {
+    opacity: 1;
+    scale: 1.15;
+  }
+  48% {
+    opacity: 0.67;
+    scale: 0.55;
+  }
+}
+@keyframes sp-surf {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scaleX(0.25);
+  }
+  45% {
+    opacity: 0.86;
+    transform: scaleX(1.18);
+  }
+  90% {
+    translate: 60% 0;
+    opacity: 0;
+  }
+}
+@keyframes sp-fall {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0);
+  }
+  12% {
+    opacity: 0.94;
+  }
+  36% {
+    transform: translate(-58px, 310px) rotate(170deg);
+  }
+  51% {
+    transform: translate(-135px, 446px) rotate(205deg);
+  }
+  74% {
+    opacity: 0.94;
+    transform: translate(-155px, 625px) rotate(310deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-245px, 950px) rotate(490deg);
+  }
+}
+@keyframes sp-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -5%;
+  }
+}
+@keyframes sp-blink {
+  0%,
+  28%,
+  31.5%,
+  86%,
+  89%,
+  100% {
+    scale: 1 1;
+  }
+  29.5%,
+  87.5% {
+    scale: 1.1 0.13;
+  }
+}
+@keyframes sp-led {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .world-cover *,
+  .world-cover *:after {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    animation: none !important;
+  }
+  .world-cover :is(.glint, .ripple, .petal) {
+    display: none;
+  }
+}

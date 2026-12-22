@@ -1,6 +1,12 @@
 <template>
   <AppLayout>
-    <div class="space-y-6">
+    <template v-if="skin === 'drift'" #heading>
+      <PixelHero kind="subscriptions">
+        <div class="pixel-row"><img class="pixel-icon" :src="art.subs" alt="" />{{ t('nav.mySubscriptions') }}</div>
+        <h2>{{ loading ? '…' : t('common.total') + ' · ' + subscriptions.length }}</h2>
+      </PixelHero>
+    </template>
+    <div class="space-y-6" :class="{ 'pixel-subscriptions': skin === 'drift' }">
       <!-- Loading State -->
       <div v-if="loading" class="flex justify-center py-12">
         <div
@@ -9,8 +15,10 @@
       </div>
 
       <!-- Empty State -->
-      <div v-else-if="subscriptions.length === 0" class="card p-12 text-center">
+      <div v-else-if="subscriptions.length === 0" class="card subscriptions-empty p-12 text-center">
+        <img v-if="skin === 'drift'" :src="art.subs" alt="" class="mx-auto mb-4" />
         <div
+          v-else
           class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 dark:bg-dark-700"
         >
           <Icon name="creditCard" size="xl" class="text-gray-400" />
@@ -254,6 +262,9 @@ import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import subscriptionsAPI from '@/api/subscriptions'
 import type { UserSubscription } from '@/types'
+import { skin } from '@/composables/appearance'
+import PixelHero from '@/components/user/drift/PixelHero.vue'
+import { art } from '@/components/user/drift/pixelArt'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { formatDateTimeToMinute } from '@/utils/format'

@@ -4,10 +4,12 @@
       <div
         v-if="show"
         class="modal-overlay"
+        :class="overlayClass"
         :style="zIndexStyle"
         :aria-labelledby="dialogId"
         role="dialog"
         aria-modal="true"
+        @keydown.tab="handleTab"
         @click.self="handleClose"
       >
         <!-- Modal panel -->
@@ -15,13 +17,13 @@
           <!-- Header -->
           <div class="modal-header">
             <h3 :id="dialogId" class="modal-title">
-              {{ title }}
+              <slot name="title">{{ title }}</slot>
             </h3>
             <button
               v-if="showCloseButton"
               @click="emit('close')"
               class="-mr-2 rounded-xl p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/30 focus-visible:ring-offset-2 dark:text-dark-500 dark:hover:bg-dark-700 dark:hover:text-dark-300 dark:focus-visible:ring-offset-dark-900"
-              aria-label="Close modal"
+              :aria-label="closeLabel"
             >
               <Icon name="x" size="md" />
             </button>
@@ -64,6 +66,9 @@ type DialogWidth = 'narrow' | 'normal' | 'wide' | 'extra-wide' | 'full'
 interface Props {
   show: boolean
   title: string
+  overlayClass?: string
+  closeLabel?: string
+  trapFocus?: boolean
   width?: DialogWidth
   closeOnEscape?: boolean
   closeOnClickOutside?: boolean
@@ -77,6 +82,7 @@ interface Emits {
 
 const props = withDefaults(defineProps<Props>(), {
   width: 'normal',
+  closeLabel: 'Close modal',
   closeOnEscape: true,
   closeOnClickOutside: false,
   showCloseButton: true,
@@ -111,8 +117,22 @@ const handleClose = () => {
 }
 
 const handleEscape = (event: KeyboardEvent) => {
-  if (props.show && props.closeOnEscape && event.key === 'Escape' && [...openDialogs].pop() === dialogId) {
+  if (props.show && props.closeOnEscape && event.key === 'Escape' && !event.defaultPrevented && [...openDialogs].pop() === dialogId) {
     emit('close')
+  }
+}
+
+const focusable = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+
+const handleTab = (event: KeyboardEvent) => {
+  if (!props.trapFocus || !dialogRef.value || event.defaultPrevented) return
+  const items = Array.from(dialogRef.value.querySelectorAll<HTMLElement>(focusable))
+    .filter(item => item.tabIndex >= 0 && !item.matches(':disabled') && item.getClientRects().length)
+  const first = items[0]
+  const last = items[items.length - 1]
+  if (first && event.target === (event.shiftKey ? first : last)) {
+    event.preventDefault()
+    ;(event.shiftKey ? last : first).focus()
   }
 }
 
@@ -138,9 +158,7 @@ watch(
         modalBodyRef.value.scrollTop = 0
       }
       if (dialogRef.value) {
-        const firstFocusable = dialogRef.value.querySelector<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-        )
+        const firstFocusable = dialogRef.value.querySelector<HTMLElement>(focusable)
         firstFocusable?.focus()
       }
     } else {

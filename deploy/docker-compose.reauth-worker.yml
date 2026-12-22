@@ -1,0 +1,30 @@
+# Overlay for docker-compose.yml or docker-compose.local.yml. The API image
+# must include this migration. Set the shared token in the deployment's .env.
+services:
+  sub2api:
+    environment:
+      - OPENAI_REAUTH_WORKER_TOKEN=${OPENAI_REAUTH_WORKER_TOKEN:?Set a shared worker token of at least 32 characters}
+  openai-reauth-worker:
+    build:
+      context: ..
+      dockerfile: tools/Dockerfile.openai-oauth-reauth-worker
+    restart: unless-stopped
+    depends_on:
+      sub2api:
+        condition: service_started
+    # Sharing the API network namespace keeps the authenticated API connection
+    # on loopback without publishing another port or allowing cleartext LAN HTTP.
+    network_mode: service:sub2api
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - SUB2API_BASE_URL=http://127.0.0.1:8080
+      - OPENAI_REAUTH_WORKER_TOKEN=${OPENAI_REAUTH_WORKER_TOKEN:?Set a shared worker token of at least 32 characters}
+      - OPENAI_REAUTH_WORKER_ID=service-worker
+      - OPENAI_REAUTH_CONCURRENCY=${OPENAI_REAUTH_CONCURRENCY:-3}
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    stop_grace_period: 15s
