@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+# Translate the two BSD formats used to check the real env file's owner and mode.
+if [ "$#" -ne 3 ] || [ "$1" != "-f" ]; then
+    echo 'Expected stat -f FORMAT FILE' >&2
+    exit 2
+fi
+case "$2" in
+    %u)  format='%u' ;;
+    %Lp) format='%a' ;;
+    *) echo "Unsupported BSD stat format: $2" >&2; exit 2 ;;
+esac
+exec /usr/bin/stat -c "$format" -- "$3"

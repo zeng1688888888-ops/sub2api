@@ -21,8 +21,7 @@ permissions:
 
 jobs:
   shell:
-    # These tests use BSD stat and a fake container CLI, so they don't need an ARM runner.
-    runs-on: macos-15-intel
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
         with:
