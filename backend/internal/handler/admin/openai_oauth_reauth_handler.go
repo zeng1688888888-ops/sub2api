@@ -10,8 +10,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-const openAIOAuthReauthWorkerTokenEnv = "OPENAI_REAUTH_WORKER_TOKEN"
-
 type OpenAIOAuthReauthHandler struct {
 	service *service.OpenAIOAuthReauthService
 }
@@ -99,11 +97,6 @@ type reauthWorkerRequest struct {
 type reauthWorkerProgressRequest struct {
 	WorkerID string `json:"worker_id"`
 	Stage    string `json:"stage" binding:"required"`
-}
-
-type reauthWorkerCallbackRequest struct {
-	WorkerID    string `json:"worker_id"`
-	CallbackURL string `json:"callback_url" binding:"required"`
 }
 
 type reauthWorkerCredentialsRequest struct {

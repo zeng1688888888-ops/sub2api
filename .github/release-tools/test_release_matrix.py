@@ -1,4 +1,5 @@
 import argparse
+from contextlib import redirect_stdout
 import hashlib
 import importlib.util
 import io
@@ -132,7 +133,10 @@ class ReleaseMatrixTest(unittest.TestCase):
         release.VERSION_FILE.write_text('9.8.6\n')
         args = argparse.Namespace(ref='v9.8.7', dry_run=False, simple=False, allow_version_mismatch=True)
         with patch.dict(os.environ, {'GITHUB_OUTPUT': 'outputs'}), patch.object(subprocess, 'check_output', return_value='a' * 40 + '\n'):
-            release.plan(args)
+            # Assert the fixture warning without sending a workflow command to Actions.
+            with redirect_stdout(io.StringIO()) as stdout:
+                release.plan(args)
+        self.assertIn(f"::warning::{release.VERSION_FILE} at v9.8.7 is '9.8.6', expected '9.8.7'", stdout.getvalue())
         output = dict(line.split('=', 1) for line in Path('outputs').read_text().splitlines())
         self.assertEqual(output['version'], '9.8.7')
         self.assertEqual(release.VERSION_FILE.read_text(), '9.8.7\n')

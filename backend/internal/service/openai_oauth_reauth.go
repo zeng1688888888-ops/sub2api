@@ -729,27 +729,6 @@ func (s *OpenAIOAuthReauthService) UpdateStage(ctx context.Context, taskID int64
 	return nil
 }
 
-func parseReauthCallback(callback string) (code, state string, err error) {
-	if len(callback) == 0 || len(callback) > maxOpenAIOAuthReauthURL {
-		return "", "", infraerrors.New(http.StatusBadRequest, "OPENAI_REAUTH_CALLBACK_INVALID", "invalid OAuth callback")
-	}
-	u, parseErr := url.Parse(callback)
-	if parseErr != nil || u == nil {
-		return "", "", infraerrors.New(http.StatusBadRequest, "OPENAI_REAUTH_CALLBACK_INVALID", "invalid OAuth callback")
-	}
-	if u.Scheme != "http" || !strings.EqualFold(u.Host, "localhost:1455") || u.User != nil ||
-		u.Path != "/auth/callback" || u.RawPath != "" || u.Fragment != "" {
-		return "", "", infraerrors.New(http.StatusBadRequest, "OPENAI_REAUTH_CALLBACK_INVALID", "invalid OAuth callback")
-	}
-	q := u.Query()
-	code = strings.TrimSpace(q.Get("code"))
-	state = strings.TrimSpace(q.Get("state"))
-	if code == "" || state == "" || len(code) > 2048 || len(state) > 512 {
-		return "", "", infraerrors.New(http.StatusBadRequest, "OPENAI_REAUTH_CALLBACK_INVALID", "OAuth callback is missing code or state")
-	}
-	return code, state, nil
-}
-
 func (s *OpenAIOAuthReauthService) SubmitCredentials(ctx context.Context, taskID int64, workerID string, credentials, workerExtra map[string]any) (*OpenAIOAuthReauthTask, error) {
 	if err := s.ensureReady(); err != nil {
 		return nil, err

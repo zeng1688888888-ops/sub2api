@@ -49,18 +49,6 @@ type OpenAIReloginDiagnostic struct {
 	EndedAt     *time.Time `json:"ended_at,omitempty"`
 }
 
-func validateGuardHTTPURL(raw, field string) error {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return errors.New(field + " 不能为空")
-	}
-	parsed, err := url.Parse(raw)
-	if err != nil || parsed.Hostname() == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
-		return errors.New(field + " 需要是合法的 http/https 地址")
-	}
-	return nil
-}
-
 func validateGuardHTTPSURL(raw, field string) error {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {

@@ -5,7 +5,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -260,15 +259,6 @@ func directReauthCredentials(accountID, userID, email string) map[string]any {
 			},
 		}),
 	}
-}
-
-func reauthStateFromURL(t *testing.T, raw string) string {
-	t.Helper()
-	u, err := url.Parse(raw)
-	require.NoError(t, err)
-	state := u.Query().Get("state")
-	require.NotEmpty(t, state)
-	return state
 }
 
 func reauthTestJWT(claims map[string]any) string {
