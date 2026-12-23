@@ -51,6 +51,12 @@
             <Icon name="x" class="vi" />
           </button>
         </div>
+        <Select
+          v-model="platform"
+          class="fleet-platform"
+          :options="platformOptions"
+          :aria-label="t('channelStatus.fleet.platform')"
+        />
         <div class="fleet-switch" role="group" :aria-label="t('channelStatus.fleet.layout')">
           <button
             v-for="(icon, view) in layouts"
@@ -159,6 +165,7 @@ import { useI18n } from 'vue-i18n'
 import type { UserMonitorDetail, UserMonitorView } from '@/api/channelMonitor'
 import { useChannelMonitorFormat } from '@/composables/useChannelMonitorFormat'
 import Icon from '@/components/icons/Icon.vue'
+import Select from '@/components/common/Select.vue'
 import type { MonitorWindow } from './MonitorHero.vue'
 import { skin } from '@/composables/appearance'
 import BoltMonitorArt from './BoltMonitorArt.vue'
@@ -184,6 +191,15 @@ const mode = ref<keyof typeof layouts>('cards')
 const fleet = ref<HTMLElement>()
 const search = ref<HTMLInputElement>()
 const query = ref('')
+const platform = ref<UserMonitorView['provider'] | ''>('')
+const platforms = computed(() => new Set(props.items.map(item => item.provider).filter(Boolean)))
+const platformOptions = computed(() => [
+  { value: '', label: t('channelStatus.fleet.allPlatforms') },
+  ...Array.from(platforms.value, value => ({ value, label: providerLabel(value) })),
+])
+const platformItems = computed(() => platform.value
+  ? props.items.filter(item => item.provider === platform.value)
+  : props.items)
 const page = ref(1)
 const expandedId = ref<number | null>(null)
 const mobile = useMediaQuery('(max-width: 634px)')
@@ -196,13 +212,13 @@ const columns = computed(() => {
 const pageSize = computed(() => (mobile.value ? 3 : 6) * (mode.value === 'list' ? 2 : 1))
 
 const counts = computed(() => {
-  const result = { all: props.items.length, ok: 0, slow: 0, down: 0, pending: 0 }
-  for (const item of props.items) result[health(item.primary_status)]++
+  const result = { all: platformItems.value.length, ok: 0, slow: 0, down: 0, pending: 0 }
+  for (const item of platformItems.value) result[health(item.primary_status)]++
   return result
 })
 const filtered = computed(() => {
   const term = query.value.trim().toLowerCase()
-  return props.items.filter((item) => {
+  return platformItems.value.filter((item) => {
     if (filter.value !== 'all' && filter.value !== health(item.primary_status)) return false
     if (!term) return true
     const fields = [
@@ -239,6 +255,7 @@ function clearSearch() {
 
 function resetFilters() {
   clearSearch()
+  platform.value = ''
   filter.value = 'all'
 }
 
@@ -255,7 +272,10 @@ watch(pageSize, (size, previous) => {
   page.value = Math.floor(((page.value - 1) * previous) / size) + 1
   expandedId.value = null
 })
-watch([query, filter], () => {
+watch([platforms, () => props.loading], ([available, loading]) => {
+  if (!loading && !props.loadFailed && platform.value && !available.has(platform.value)) platform.value = ''
+})
+watch([query, filter, platform], () => {
   page.value = 1
   expandedId.value = null
 })

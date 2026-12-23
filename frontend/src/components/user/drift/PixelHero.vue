@@ -5,7 +5,7 @@
     </div>
     <img v-if="kind === 'subscriptions'" src="@/assets/velora/pixel/express.png" class="express" alt="" />
     <img v-else-if="kind === 'gift'" :src="art.gift" class="present" alt="" />
-    <PixelRobot v-else-if="kind === 'dashboard' || kind === 'keys'" banner class="companion" />
+    <PixelRobot v-else-if="kind === 'dashboard' || kind === 'keys' || kind === 'profile'" banner class="companion" />
     <i
       v-for="n in 8"
       :key="n"
@@ -77,6 +77,11 @@ defineProps<{ kind: 'dashboard' | 'keys' | 'gift' | 'profile' | 'subscriptions' 
   background-size: auto 150%, cover;
   background-position: right 40%, right 58%;
 }
+.pixel-shell .pixel-hero.profile {
+  min-height: clamp(148px, 10.8vw, 174px);
+  padding-block: 20px;
+}
+.profile .pixel-copy :deep(h2) { margin: 0; }
 .pixel-hero.subscriptions::before {
   background-position: center 59%;
 }

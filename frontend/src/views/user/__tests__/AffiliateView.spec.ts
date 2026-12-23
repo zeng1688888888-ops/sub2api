@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { selectSkin } from '@/composables/appearance'
 
 import AffiliateView from '../AffiliateView.vue'
 
@@ -61,7 +62,10 @@ describe('AffiliateView', () => {
     })
   })
 
-  it('stacks long values and copy controls on mobile while retaining desktop rows', async () => {
+  afterEach(() => selectSkin('bolt'))
+
+  it.each(['bolt', 'drift', 'classic'] as const)('keeps copying and empty quota behavior in %s', async (theme) => {
+    selectSkin(theme)
     const wrapper = mount(AffiliateView, {
       global: {
         stubs: {
@@ -72,6 +76,10 @@ describe('AffiliateView', () => {
     })
 
     await flushPromises()
+
+    expect(wrapper.find('.invite-board').exists()).toBe(theme !== 'classic')
+    expect(wrapper.get('.invite-transfer button').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('.invite-empty').text()).toContain('affiliate.invitees.empty')
 
     const values = wrapper.findAll('code')
     expect(values).toHaveLength(2)
@@ -112,5 +120,6 @@ describe('AffiliateView', () => {
       `${window.location.origin}/register?aff=${encodeURIComponent(affiliateCode)}`,
       'affiliate.linkCopied',
     )
+    wrapper.unmount()
   })
 })

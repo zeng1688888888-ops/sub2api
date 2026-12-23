@@ -1,6 +1,29 @@
 <template>
-  <div class="card">
-    <div class="flex items-start justify-between border-b border-gray-100 px-6 py-4 dark:border-dark-700">
+  <div :class="compact ? 'account-passkeys' : 'card'">
+    <div v-if="compact" class="account-setting">
+      <slot />
+      <div>
+        <div class="security-heading">
+          <strong>{{ t('profile.summary.passkey') }}</strong>
+          <span v-if="!enabled">{{ t('profile.passkey.featureDisabled') }}</span>
+          <span v-else-if="loading">{{ t('common.loading') }}</span>
+          <span v-else-if="loadFailed">{{ t('profile.passkey.loadFailed') }}</span>
+          <span v-else-if="credentials.length" class="is-active">{{ t('profile.summary.keys', { count: credentials.length }) }}</span>
+          <span v-else-if="supported">{{ t('profile.passkey.empty') }}</span>
+        </div>
+        <p>{{ t('profile.passkey.description') }}</p>
+        <p v-if="enabled && !supported">{{ t('profile.passkey.unsupported') }}</p>
+      </div>
+      <button v-if="enabled && loadFailed" type="button" :class="actionClass" @click="loadCredentials">{{ t('common.tryAgain') }}</button>
+      <button
+        v-else-if="enabled && !loading && credentials.length" type="button" :class="actionClass"
+        :aria-expanded="expanded" :disabled="busy" @click="expanded = !expanded; cancelAdd()"
+      >{{ t(expanded ? 'common.collapse' : 'profile.summary.manage') }}</button>
+      <button v-else-if="enabled && !loading && supported && !showAddForm" type="button" :class="actionClass" @click="showAddForm = true">
+        <Icon name="plus" size="sm" />{{ t('common.add') }}
+      </button>
+    </div>
+    <div v-else class="flex items-start justify-between border-b border-gray-100 px-6 py-4 dark:border-dark-700">
       <div>
         <h2 class="text-lg font-medium text-gray-900 dark:text-white">
           {{ t('profile.passkey.title') }}
@@ -20,17 +43,20 @@
       </button>
     </div>
 
-    <div class="px-6 py-6">
+    <div v-if="!compact || (enabled && (showAddForm || (expanded && credentials.length)))" :class="compact ? 'pb-3' : 'px-6 py-6'">
+      <button v-if="compact && supported && !showAddForm" type="button" class="mb-4" :class="actionClass" :disabled="busy" @click="showAddForm = true">
+        {{ t('profile.passkey.add') }}
+      </button>
       <div v-if="!enabled" class="mb-5 text-sm text-gray-500 dark:text-gray-400">
         {{ t('profile.passkey.featureDisabled') }}
       </div>
-      <div v-if="enabled && !supported" class="mb-5 text-sm text-amber-600 dark:text-amber-400">
+      <div v-if="!compact && enabled && !supported" class="mb-5 text-sm text-amber-600 dark:text-amber-400">
         {{ t('profile.passkey.unsupported') }}
       </div>
       <div>
         <form
           v-if="enabled && supported && showAddForm"
-          class="mb-5 flex flex-col gap-3 rounded-lg border border-gray-200 p-4 dark:border-dark-700"
+          class="passkey-add-form mb-5 flex flex-col gap-3 rounded-lg border border-gray-200 p-4 dark:border-dark-700"
           @submit.prevent="addPasskey"
         >
           <div class="grid gap-3 sm:grid-cols-2">
@@ -74,7 +100,7 @@
         </div>
 
         <div
-          v-else-if="credentials.length === 0"
+          v-else-if="credentials.length === 0 && !compact"
           class="rounded-lg border border-dashed border-gray-200 px-4 py-8 text-center text-sm text-gray-500 dark:border-dark-700 dark:text-gray-400"
         >
           {{ t('profile.passkey.empty') }}
@@ -134,7 +160,7 @@
       <div class="flex min-h-full items-center justify-center p-4">
         <div class="fixed inset-0 bg-black/50 transition-opacity" @click="closeDeleteDialog"></div>
         <div
-          class="relative w-full max-w-md transform rounded-xl bg-white p-6 shadow-xl transition-all dark:bg-dark-800"
+          class="profile-prompt relative w-full max-w-md transform rounded-xl bg-white p-6 shadow-xl transition-all dark:bg-dark-800"
         >
           <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
             {{ t('profile.passkey.deleteTitle') }}
@@ -183,11 +209,13 @@ import { passkeyAPI, type PasskeyCredentialSummary } from '@/api'
 import { Icon } from '@/components/icons'
 import { useAppStore } from '@/stores/app'
 
-const props = defineProps<{ enabled: boolean }>()
+const props = defineProps<{ enabled: boolean; compact?: boolean; actionClass?: string }>()
 
 const { t } = useI18n()
 const appStore = useAppStore()
 const supported = passkeyAPI.isSupported()
+const expanded = ref(false)
+const loadFailed = ref(false)
 const loading = ref(false)
 const busy = ref(false)
 const showAddForm = ref(false)
@@ -205,6 +233,7 @@ function extractErrorMessage(error: unknown, fallback: string): string {
 }
 
 async function loadCredentials(): Promise<void> {
+  loadFailed.value = false
   if (!props.enabled) {
     credentials.value = []
     return
@@ -213,6 +242,7 @@ async function loadCredentials(): Promise<void> {
   try {
     credentials.value = await passkeyAPI.list()
   } catch (error) {
+    loadFailed.value = true
     // 字符串错误码在 reason 字段（code 是数字状态码）；
     // 设置变更竞态下后端仍可能返回 PASSKEY_DISABLED，静默处理
     const reason = (error as { reason?: string }).reason

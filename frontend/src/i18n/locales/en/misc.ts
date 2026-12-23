@@ -113,6 +113,11 @@ export default {
 
   // User Subscriptions Page
   userSubscriptions: {
+    inUse: 'Active',
+    details: 'Subscription details',
+    platform: 'Platform',
+    starts: 'Start time',
+    revokedAt: 'Revoked at',
     title: 'My Subscriptions',
     description: 'View your subscription plans and usage',
     noActiveSubscriptions: 'No Active Subscriptions',
@@ -122,6 +127,7 @@ export default {
     status: {
       active: 'Active',
       expired: 'Expired',
+      suspended: 'Suspended',
       revoked: 'Revoked'
     },
     usage: 'Usage',

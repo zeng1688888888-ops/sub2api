@@ -628,6 +628,8 @@ export default {
   // Channel Status (user-facing read-only view)
   channelStatus: {
     fleet: {
+      platform: '按平台筛选',
+      allPlatforms: '全部平台',
       all: '全部渠道',
       ok: '运行正常',
       slow: '响应降级',
@@ -799,6 +801,7 @@ export default {
   },
 
   affiliate: {
+    share: '邀请好友，分享返利',
     title: '邀请返利',
     description: '邀请新用户注册，并将返利额度转入账户余额',
     yourCode: '我的邀请码',
@@ -911,6 +914,27 @@ export default {
 
   // Profile
   profile: {
+    summary: {
+      edit: '编辑资料',
+      status: '账户状态',
+      active: '正常',
+      bindings: '账户绑定',
+      emailBound: '邮箱已绑定',
+      emailUnbound: '邮箱未绑定',
+      manage: '管理',
+      security: '账号安全',
+      password: '登录密码',
+      loadFailed: '暂时无法获取验证状态',
+      passkey: '通行密钥 (Passkey)',
+      keys: '已添加 {count} 个通行密钥',
+      alerts: '余额不足提醒',
+      threshold: '提醒阈值',
+      alertAt: '余额低于 ${amount} 时发送邮件',
+      alertAtPercent: '余额低于累计充值金额的 {amount}% 时发送邮件',
+      alertsOff: '提醒已关闭',
+      noThreshold: '尚未设置有效阈值',
+      configureEmail: '设置接收邮箱',
+    },
     title: '个人设置',
     description: '管理您的账户信息和设置',
     accountBalance: '账户余额',

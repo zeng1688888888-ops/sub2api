@@ -44,6 +44,40 @@ describe('ProfileBalanceNotifyCard', () => {
     vi.useRealTimers()
   })
 
+  it('keeps percentage units and never substitutes the login address for a verified recipient', async () => {
+    const wrapper = mount(ProfileBalanceNotifyCard, { props: {
+      enabled: true, compact: true, percentage: true, threshold: null, systemDefaultThreshold: 5,
+      userEmail: 'test@example.org', extraEmails: [],
+    } })
+    expect(wrapper.text()).toContain('profile.summary.alertAtPercent')
+    expect(wrapper.text()).not.toContain('example.org')
+    await button(wrapper, 'profile.summary.configureEmail').trigger('click')
+    expect(wrapper.get('input[type=number]').attributes('placeholder')).toContain('5%')
+    expect(wrapper.get<HTMLInputElement>('input[type=email]').element.value).toBe('test@example.org')
+  })
+
+  it('opens the recipient input once and keeps edits when the alert form is collapsed', async () => {
+    const wrapper = mount(ProfileBalanceNotifyCard, {
+      attachTo: document.body,
+      props: {
+        compact: true, enabled: true, threshold: null, systemDefaultThreshold: 5,
+        userEmail: 'test@example.org', extraEmails: [],
+      },
+    })
+    await button(wrapper, 'profile.summary.configureEmail').trigger('click')
+    await flushPromises()
+    const email = wrapper.get<HTMLInputElement>('input[type=email]')
+    expect(document.activeElement).toBe(email.element)
+    expect(wrapper.text()).not.toContain('profile.summary.configureEmail')
+    expect(wrapper.get('input[type=number]').attributes('placeholder')).toContain('$5')
+    await email.setValue('recipient@example.org')
+    await button(wrapper, 'common.collapse').trigger('click')
+    expect(wrapper.find('input[type=email]').exists()).toBe(false)
+    await button(wrapper, 'common.edit').trigger('click')
+    expect(wrapper.get<HTMLInputElement>('input[type=email]').element.value).toBe('recipient@example.org')
+    expect(sendNotifyEmailCode).not.toHaveBeenCalled()
+  })
+
   it.each(['remove', 'unmount'])('does not start a pending email timer after %s', async (action) => {
     const request = deferred()
     sendNotifyEmailCode.mockReturnValueOnce(request.promise)

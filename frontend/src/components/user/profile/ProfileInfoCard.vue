@@ -1,5 +1,11 @@
 <template>
-  <div class="space-y-6">
+  <ThemedProfileOverview
+    v-if="skin !== 'classic'" :key="skin"
+    :user="user" :email="primaryEmailDisplay" :email-bound="isEmailBound(user)" :source-hints="sourceHints"
+  >
+    <ProfileIdentityBindingsSection v-bind="props" embedded compact />
+  </ThemedProfileOverview>
+  <div v-else class="space-y-6">
     <section
       data-testid="profile-overview-hero"
       class="card overflow-hidden border border-primary-100/80 bg-gradient-to-br from-primary-50 via-white to-amber-50/70 dark:border-primary-900/40 dark:from-primary-950/40 dark:via-dark-900 dark:to-dark-950"
@@ -183,6 +189,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
+import { skin } from '@/composables/appearance'
+import ThemedProfileOverview from './ThemedProfileOverview.vue'
 import ProfileAvatarCard from '@/components/user/profile/ProfileAvatarCard.vue'
 import ProfileEditForm from '@/components/user/profile/ProfileEditForm.vue'
 import ProfileIdentityBindingsSection from '@/components/user/profile/ProfileIdentityBindingsSection.vue'

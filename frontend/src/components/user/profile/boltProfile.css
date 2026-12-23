@@ -1,0 +1,242 @@
+.bolt-profile, .bolt-profile-dialog {
+  --profile-muted: color-mix(in srgb, var(--v-ink) 67%, var(--v-panel));
+  --profile-rule: color-mix(in srgb, var(--v-ink) 14%, var(--v-panel));
+  --profile-wash: color-mix(in srgb, var(--v-soft) 28%, var(--v-panel));
+  --profile-inset: clamp(18px, 1.85vw, 30px);
+}
+.bolt-profile {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 1.6vw, 24px);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.bolt-profile > .bolt-profile-hero,
+.bolt-profile > :is(.account-alerts, .account-contact):last-child:nth-child(4) { grid-column: 1 / -1; }
+.bolt-profile .card.account-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 16px;
+  padding: calc(var(--profile-inset) * .8) var(--profile-inset);
+  overflow-wrap: anywhere;
+}
+.bolt-profile .account-panel > h3, .bolt-profile .account-alerts h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: clamp(17px, 1.38vw, 21px);
+  font-weight: 760;
+  line-height: 1.45;
+  letter-spacing: -.02em;
+}
+.bolt-profile h3 img { width: 35px; height: 29px; object-fit: contain; margin-left: -3px; }
+.bolt-profile .account-panel > h3, .bolt-profile .account-alerts > div > :first-child {
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--profile-rule);
+}
+.bolt-profile :is(.account-detail, .account-setting) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.bolt-profile dl { display: grid; gap: 5px; padding-block: 10px 13px; flex: 1; }
+.bolt-profile .account-detail { min-height: 27px; }
+.bolt-profile .account-detail > :first-child { flex: none; color: var(--profile-muted); }
+.bolt-profile .account-detail :is(dd, b) { text-align: right; font-weight: 650; }
+.bolt-profile .account-detail dd button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 750;
+  color: var(--v-focus);
+}
+.bolt-profile .account-detail dd button svg { width: 16px; height: 16px; color: var(--profile-muted); }
+.bolt-profile .account-detail dd button:hover svg { color: currentColor; }
+.bolt-profile .bolt-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: #ffe5e6;
+  font-size: 12px;
+  color: #a32243;
+}
+.bolt-profile .bolt-status::before { content: ''; background: currentColor; width: 7px; height: 7px; border-radius: 50%; }
+.bolt-profile .bolt-status.active { background: #d8f9e7; color: #08754c; }
+.dark .bolt-profile .bolt-status.active { background: #1b473b; color: #8df2be; }
+.bolt-profile .account-setting > div:first-of-type { min-width: 0; flex: 1; }
+.bolt-profile .account-setting strong { font-size: 15px; font-weight: 700; }
+.bolt-profile .account-setting > div:first-of-type p { margin-top: 4px; font-size: 13px; color: var(--profile-muted); }
+.bolt-profile .security-icon {
+  width: 38px;
+  height: 38px;
+  padding: 9px;
+  flex: none;
+  color: #251d32;
+  border-radius: 12px;
+  background: #e7daff;
+  box-shadow: inset 0 0 0 1px #1b19200f, inset 0 2px #ffffff5e;
+  stroke-width: 1.85;
+}
+.bolt-profile .account-bindings {
+  padding: 12px 14px;
+  background: var(--profile-wash);
+  border: 1px solid color-mix(in srgb, var(--v-focus) 19%, var(--v-panel));
+  border-radius: 12px;
+}
+.bolt-profile .account-bindings .security-icon { background: #d3bcff; }
+.bolt-profile .account-security > .account-setting + .account-setting .security-icon { background: #c1f4dd; }
+.bolt-profile .account-passkeys .security-icon { background: #ffdf9b; }
+.bolt-profile .account-security > :is(.account-passkeys, .account-setting) { flex: 1 0 auto; }
+.bolt-profile .account-security > .account-setting { border-bottom: 1px solid var(--profile-rule); }
+.bolt-profile .account-security .account-setting { padding: 17px 0; min-height: 82px; }
+.bolt-profile .account-passkeys { display: flex; flex-direction: column; }
+.bolt-profile .account-passkeys > .account-setting { flex: 1 0 auto; }
+.bolt-profile:has(.account-passkeys form, .account-passkeys [aria-expanded=true]) .account-overview { align-self: start; }
+.bolt-profile .account-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: none;
+  min-width: 82px;
+  max-width: 46%;
+  min-height: 34px;
+  padding: 6px 13px;
+  border-radius: 9px;
+  background: var(--v-panel);
+  color: var(--v-ink);
+  border: 1.2px solid var(--v-line);
+  box-shadow: 1px 2px 0 var(--v-line);
+  font-size: 13px;
+  font-weight: 650;
+  transition: transform .16s, box-shadow .16s, background .16s;
+}
+.bolt-profile .account-action:hover:not(:disabled),
+.bolt-profile .account-action[aria-expanded=true] {
+  background: var(--v-pop);
+  color: #19191d;
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+.bolt-profile .account-action:active:not(:disabled) { transform: translate(1px, 2px); box-shadow: none; }
+.bolt-profile .account-alerts .account-setting { padding-block: 13px; }
+.bolt-profile .account-alerts .account-detail { margin-top: 2px; }
+.bolt-profile .account-alerts .peer + div { box-shadow: inset 0 0 0 1.4px var(--v-line); }
+.bolt-profile .account-alerts .peer:checked + div { background: var(--v-pop); }
+.bolt-profile .account-alerts .peer:checked + div::after { background: #1c1b22; border-color: transparent; }
+.bolt-profile:has(.account-notify-form) .account-contact { align-self: start; }
+.bolt-profile .account-contact a {
+  margin-top: 10px;
+  padding: 9px 13px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--v-ink) 3.5%, var(--v-panel));
+  transition: background .16s;
+}
+.bolt-profile .account-contact b { display: inline-flex; gap: 8px; align-items: center; }
+.bolt-profile .account-contact a:hover { background: var(--profile-wash); color: var(--v-focus); }
+.bolt-profile .account-contact a:hover svg { transform: translateX(2px); }
+.bolt-profile .account-contact p { margin-top: 14px; color: var(--profile-muted); }
+
+/* BaseDialog lives under body, so opt in only these profile overlays. */
+.bolt-profile-dialog.modal-overlay, .bolt-profile .account-security .fixed.bg-black\/50 {
+  background: #100d1aa6;
+  backdrop-filter: blur(6px);
+}
+.bolt-profile-dialog .modal-content,
+.bolt-profile .profile-prompt {
+  border: 1.5px solid var(--v-line);
+  border-radius: 17px;
+  background: var(--v-panel);
+  box-shadow: 3px 4px #131118, 0 24px 70px -12px #0a021b6b;
+}
+.bolt-profile-dialog .modal-content { overflow: hidden; }
+.bolt-profile .profile-prompt-title {
+  margin: -24px -24px 18px;
+  border-radius: 15px 15px 0 0;
+  color: #fff;
+  text-align: left;
+}
+.bolt-profile-dialog .modal-header, .bolt-profile .profile-prompt-title {
+  padding: 17px var(--profile-inset);
+  border: 0;
+  background: url('@/assets/velora/bolt-sticker.svg') no-repeat right 86px center / 60px,
+    radial-gradient(#f8f7ff37 .75px, transparent 1.15px) 0 0 / 9px 9px,
+    radial-gradient(ellipse 35% 140% at 78% 105%, #8b61da, transparent),
+    linear-gradient(103deg, #25242b, #17161f 53%, #322650);
+}
+.bolt-profile-dialog .modal-title { color: white; font-weight: 740; font-size: 20px; }
+.bolt-profile-dialog .modal-header button {
+  color: white; border-radius: 10px; border: 1px solid #fff5; background: #ffffff14; margin: 0;
+}
+.bolt-profile-dialog .modal-header button:hover { color: var(--v-pop); background: #ffffff22; }
+.bolt-profile-dialog .modal-body { padding: var(--profile-inset); overscroll-behavior: contain; overflow-wrap: anywhere; }
+.bolt-profile-dialog .bolt-editors > div, .bolt-profile-dialog .binding-method, .bolt-profile .passkey-add-form {
+  min-width: 0; padding: 18px; background: var(--profile-wash); border: 1px solid var(--profile-rule); border-radius: 12px;
+}
+.bolt-profile-dialog .bolt-editors .h-16 {
+  background: var(--v-pop); color: #19191d; border: 1.5px solid #19191d; box-shadow: 1px 2px 0 #19191d;
+}
+.bolt-profile-dialog .bolt-editors label.btn:focus-within { outline: 3px solid var(--v-focus); outline-offset: 3px; }
+.bolt-profile-dialog .bolt-editors > div > div { height: 100%; }
+.bolt-profile-dialog .bolt-editors form { display: flex; flex-direction: column; height: 100%; }
+.bolt-profile-dialog .bolt-editors form > :last-child { margin-top: auto; }
+.bolt-profile-dialog .bolt-editors form button { font-size: 13px; padding: 7px 14px; }
+.bolt-profile-dialog .binding-method { background: var(--v-panel); padding: 12px 16px; }
+.bolt-profile-dialog .binding-method + .binding-method { margin-top: 10px; }
+.bolt-profile-dialog .binding-method:not(:has(input)) :is(.binding-row, .binding-provider) { align-items: center; }
+.bolt-profile-dialog .binding-method .binding-row > :last-child:empty { display: none; }
+.bolt-profile-dialog .binding-method:focus-within { border-color: var(--v-focus); }
+:is(.bolt-profile-dialog, .bolt-profile) .input {
+  min-width: 0;
+  border: 1.3px solid color-mix(in srgb, var(--v-ink) 40%, var(--v-panel));
+  border-radius: 9px;
+  background: var(--v-panel);
+  color: var(--v-ink);
+  box-shadow: inset 0 2px 3px #170b2b0a;
+}
+:is(.bolt-profile-dialog, .bolt-profile) .btn-primary {
+  color: #19191d; background: var(--v-pop); border-color: #1d1b22;
+  box-shadow: 1px 2px #1d1b22, inset 0 2px 1px #ffffff80;
+}
+:is(.bolt-profile-dialog, .bolt-profile) .btn-secondary { box-shadow: 1px 2px var(--v-line); }
+:is(.bolt-profile-dialog, .bolt-profile) :is(button, a):focus-visible { outline: 3px solid var(--v-focus); outline-offset: 3px; }
+
+@media (max-width: 820px) {
+  .bolt-profile { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .bolt-profile, .bolt-profile-dialog { --profile-inset: 16px; }
+  .bolt-profile .account-panel > h3, .bolt-profile .account-alerts > div > :first-child { padding-bottom: 10px; }
+  .bolt-profile .account-setting { gap: 9px; }
+  .bolt-profile .account-setting strong { font-size: 14px; }
+  .bolt-profile .security-icon { width: 32px; height: 32px; padding: 7px; border-radius: 9px; }
+  .bolt-profile .account-security .account-setting { padding-block: 14px; min-height: 74px; }
+  .bolt-profile .account-action { padding-inline: 9px; min-width: 64px; max-width: 44%; overflow-wrap: normal; }
+  .bolt-profile .account-bindings { padding: 10px; }
+  .bolt-profile .account-bindings button svg { display: none; }
+  .bolt-profile-dialog .modal-header, .bolt-profile .profile-prompt-title { background-size: 46px, 9px 9px, auto, auto; background-position: right 65px center, 0 0, 0 0, 0 0; }
+  .bolt-profile-dialog .modal-title { font-size: 18px; }
+  .bolt-profile-dialog .bolt-editors { gap: 12px; }
+  .bolt-profile-dialog .bolt-editors > div, .bolt-profile-dialog .binding-method { padding: 14px; }
+}
+@media (max-width: 359px) {
+  .bolt-profile .account-alerts .account-detail { flex-wrap: wrap; gap: 6px; }
+  .bolt-profile .account-alerts .account-detail b { text-align: left; }
+  .bolt-profile .account-security .security-icon { display: none; }
+}
+@media (max-width: 639px) {
+  .bolt-profile-dialog .binding-method .binding-row { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .bolt-profile-dialog .binding-provider { min-width: min(100%, 166px); gap: 10px; }
+  .bolt-profile-dialog .binding-provider:has(input) { flex-basis: 100%; }
+  .bolt-profile-dialog .binding-row > :last-child { margin-left: auto; }
+  .bolt-profile-dialog .modal-title { max-width: calc(100% - 92px); }
+  .bolt-profile .profile-prompt-title { background-position: right 14px center, 0 0, 0 0, 0 0; padding-right: 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bolt-profile :is(button, a) { transition: none; }
+}

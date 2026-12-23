@@ -25,7 +25,8 @@
           :alt="displayName"
           class="h-full w-full object-cover"
         >
-        <span v-else>{{ avatarInitial }}</span>
+        <img v-else-if="fallbackImage" :src="fallbackImage" class="pixel-icon !h-12 !w-12" alt="" />
+        <span v-else>{{ fallbackInitials || avatarInitial }}</span>
       </div>
 
       <div :class="props.embedded ? 'space-y-3' : 'min-w-0 flex-1 space-y-4'">
@@ -42,12 +43,12 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
-          <label class="btn btn-secondary btn-sm cursor-pointer">
+          <label class="btn btn-secondary btn-sm cursor-pointer focus-within:ring-2 focus-within:ring-primary-400">
             <input
               data-testid="profile-avatar-file-input"
               type="file"
               accept="image/*"
-              class="hidden"
+              class="sr-only"
               @change="handleAvatarFileChange"
             >
             {{ t('profile.avatar.uploadAction') }}
@@ -90,6 +91,8 @@ import { extractApiErrorMessage } from '@/utils/apiError'
 const props = withDefaults(defineProps<{
   user: User | null
   embedded?: boolean
+  fallbackImage?: string
+  fallbackInitials?: string
 }>(), {
   embedded: false,
 })

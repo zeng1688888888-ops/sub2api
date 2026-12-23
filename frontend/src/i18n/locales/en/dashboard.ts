@@ -623,6 +623,8 @@ export default {
   // Channel Status (user-facing read-only view)
   channelStatus: {
     fleet: {
+      platform: 'Filter by platform',
+      allPlatforms: 'All platforms',
       all: 'All channels',
       ok: 'Operational',
       slow: 'Degraded',
@@ -795,6 +797,7 @@ export default {
   },
 
   affiliate: {
+    share: 'Invite friends, earn rewards',
     title: 'Affiliate Rebates',
     description: 'Invite new users and convert your rebate quota into account balance',
     yourCode: 'Your Affiliate Code',
@@ -907,6 +910,27 @@ export default {
 
   // Profile
   profile: {
+    summary: {
+      edit: 'Edit profile',
+      status: 'Account status',
+      active: 'Active',
+      bindings: 'Linked accounts',
+      emailBound: 'Email linked',
+      emailUnbound: 'Email not linked',
+      manage: 'Manage',
+      security: 'Account security',
+      password: 'Login password',
+      loadFailed: 'Verification status unavailable',
+      passkey: 'Passkeys',
+      keys: 'Registered passkeys: {count}',
+      alerts: 'Low balance alerts',
+      threshold: 'Alert threshold',
+      alertAt: 'Email me when my balance drops below ${amount}',
+      alertAtPercent: 'Email me when my balance drops below {amount}% of total top-ups',
+      alertsOff: 'Alerts are off',
+      noThreshold: 'No active threshold set',
+      configureEmail: 'Set up recipients',
+    },
     title: 'Profile Settings',
     description: 'Manage your account information and settings',
     accountBalance: 'Account Balance',

@@ -412,32 +412,60 @@ body:has(.pixel-shell) :is(.select-dropdown-portal,.dropdown) :is(.select-option
 .pixel-subscriptions .subscriptions-empty p { color: var(--px-muted); font-size: 14px; }
 .pixel-subscriptions > .grid > div { background: var(--v-panel); box-shadow: var(--v-shadow); border-radius: var(--v-radius); }
 
-.pixel-shell :is(.account-metrics,.account-editors) > div {
-  background: var(--px-wash);
-  border: 1px solid var(--px-rule);
-  border-radius: 11px;
-  box-shadow: inset 0 1px var(--px-gloss);
+/* Pixel profile: optional panels collapse with their public settings. */
+.pixel-profile {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--px-gap);
+  font-size: 14px;
 }
-.pixel-shell .account-metrics > div > p:first-child {
+.pixel-profile > .pixel-hero,
+.pixel-profile > :is(.account-contact, .account-alerts):last-child:nth-child(4) { grid-column: 1 / -1; }
+.pixel-profile .account-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(16px, 1.55vw, 24px);
+  overflow-wrap: anywhere;
+}
+.pixel-profile .account-panel > h3, .pixel-profile .account-alerts h3 {
   display: flex;
   align-items: center;
-  gap: 7px;
-  color: var(--px-muted);
-  font-weight: 600;
-  letter-spacing: .025em;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 750;
+  line-height: 1.4;
 }
-.pixel-shell .account-metrics > div > p:first-child::before {
-  content: '';
-  width: 19px;
-  height: 19px;
-  flex: none;
-  background: var(--metric-icon) center/contain no-repeat;
-  image-rendering: pixelated;
+.pixel-profile .account-panel > h3 { margin-bottom: 8px; }
+.pixel-profile h3 .pixel-icon { width: 23px; height: 23px; }
+.pixel-profile :is(.account-detail, .account-setting) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 33px;
 }
-.pixel-shell .account-metrics > div:first-child { --metric-icon: url('../assets/velora/pixel/money.png'); }
-.pixel-shell .account-metrics > div:nth-child(2) { --metric-icon: url('../assets/velora/pixel/flash.png'); }
-.pixel-shell .account-metrics > div:last-child { --metric-icon: url('../assets/velora/pixel/orders.png'); }
-.pixel-shell .account-metrics > div > p + p { color: var(--v-ink); font-weight: 700; }
+.pixel-profile .account-detail > :first-child { flex: none; color: var(--px-muted); }
+.pixel-profile .account-detail :is(dd,b) { text-align: right; font-weight: 600; }
+.pixel-profile :is(.pixel-link, dd button, .account-contact b) { display: inline-flex; gap: 5px; align-items: center; }
+.pixel-profile .account-contact a:hover :is(span,b), .pixel-profile dd button:hover { color: var(--v-focus); }
+.pixel-profile .account-contact p { margin-top: 8px; color: var(--px-muted); }
+.pixel-profile .account-setting { padding-block: 15px; }
+.pixel-profile .account-setting:last-child { padding-bottom: 0; }
+.pixel-profile .account-setting > div:first-child > p { font-size: 13px; color: var(--px-muted); margin-top: 5px; }
+.pixel-profile .account-setting strong { font-size: 15px; }
+.pixel-profile .account-setting > button { flex: none; }
+.pixel-profile .account-setting .pixel-button { padding: 6px 11px; }
+.pixel-profile .account-security > :is(.account-passkeys,.account-setting) { flex: 1 0 auto; }
+.pixel-profile .account-security > :is(.account-passkeys,.account-setting) + :is(.account-passkeys,.account-setting) { border-top: 1px solid var(--px-rule); }
+.pixel-profile .account-passkeys > .account-setting { min-height: 80px; }
+.pixel-profile .account-alerts .peer:checked + div { background: var(--v-brand); }
+.pixel-profile:has(.account-notify-form) .account-contact { align-self: start; }
+@media (max-width: 800px) {
+  .pixel-profile { grid-template-columns: minmax(0, 1fr); }
+  .pixel-profile .account-panel > h3, .pixel-profile .account-alerts h3 { font-size: 16px; }
+  .pixel-profile .account-setting > button { max-width: 47%; }
+}
 
 /* Monitor: keep the same live counts, periods, search and layout controls. */
 .pixel-shell .page-heading:has(.monitor-heading) { margin-bottom:0; }
@@ -484,7 +512,9 @@ body:has(.pixel-shell) :is(.select-dropdown-portal,.dropdown) :is(.select-option
 .px-counts button[data-state=slow] { --state-color:light-dark(#975511,#ffd384); }
 .px-counts button[data-state=down] { --state-color:light-dark(#b9325f,#ff9eb3); }
 .px-counts span { display:flex; align-items:center; gap:5px; }
-.pixel-shell .bolt-fleet .fleet-filter { flex:1 1 280px; min-width:0; max-width:410px; margin:0; gap:10px; }
+.pixel-shell .bolt-fleet .fleet-filter { flex:1 1 420px; min-width:0; max-width:540px; margin:0; gap:10px; }
+.pixel-shell .bolt-fleet .fleet-platform .select-trigger { border-color:var(--v-line); border-radius:6px; background:var(--px-wash); }
+.pixel-shell .bolt-fleet .fleet-platform .select-trigger:is(:hover,[aria-expanded=true]) { border-color:var(--v-pop); }
 .pixel-shell .bolt-fleet .fleet-search { flex:1; min-width:0; background:var(--px-wash); }
 .pixel-shell .bolt-fleet .fleet-search:focus-within { border-color:var(--v-pop); background:var(--v-panel); box-shadow:0 0 0 3px var(--v-soft); }
 .pixel-shell .bolt-fleet .fleet-switch { flex:none; }

@@ -1,6 +1,30 @@
 <template>
-  <div class="card">
-    <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
+  <div :class="compact ? 'account-setting' : 'card'">
+    <template v-if="compact">
+      <slot />
+      <div>
+        <div class="security-heading">
+          <strong>{{ t('profile.totp.title') }}</strong>
+          <span v-if="loading">{{ t('common.loading') }}</span>
+          <span v-else-if="!status">{{ t('profile.summary.loadFailed') }}</span>
+          <span v-else-if="!status.feature_enabled">{{ t('profile.totp.featureDisabledHint') }}</span>
+          <span v-else-if="status.enabled" class="is-active">
+            {{ t('profile.totp.enabled') }}
+            <span v-if="status.enabled_at"> · {{ t('profile.totp.enabledAt') }}: {{ formatDate(status.enabled_at, locale) }}</span>
+          </span>
+          <span v-else>{{ t('profile.totp.notEnabled') }}</span>
+        </div>
+        <p>{{ t('profile.totp.description') }}</p>
+      </div>
+      <button v-if="!loading && !status" type="button" :class="actionClass" @click="loadStatus">{{ t('common.tryAgain') }}</button>
+      <button v-else-if="!loading && status?.feature_enabled && status.enabled" type="button" :class="actionClass" @click="showDisableDialog = true">
+        {{ t('profile.totp.disable') }}
+      </button>
+      <button v-else-if="!loading && status?.feature_enabled" type="button" :class="actionClass" @click="showSetupModal = true">
+        {{ t('profile.totp.enable') }}
+      </button>
+    </template>
+    <div v-if="!compact" class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
       <h2 class="text-lg font-medium text-gray-900 dark:text-white">
         {{ t('profile.totp.title') }}
       </h2>
@@ -8,7 +32,7 @@
         {{ t('profile.totp.description') }}
       </p>
     </div>
-    <div class="px-6 py-6">
+    <div v-if="!compact" class="px-6 py-6">
       <!-- Loading state -->
       <div v-if="loading" class="flex items-center justify-center py-8">
         <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
@@ -108,7 +132,8 @@ import type { TotpStatus } from '@/types'
 import TotpSetupModal from './TotpSetupModal.vue'
 import TotpDisableDialog from './TotpDisableDialog.vue'
 
-const { t } = useI18n()
+defineProps<{ compact?: boolean; actionClass?: string }>()
+const { t, locale } = useI18n()
 
 const loading = ref(true)
 const status = ref<TotpStatus | null>(null)
@@ -136,10 +161,10 @@ const handleDisableSuccess = () => {
   loadStatus()
 }
 
-const formatDate = (timestamp: number) => {
+const formatDate = (timestamp: number, language?: string) => {
   // Backend returns Unix timestamp in seconds, convert to milliseconds
   const date = new Date(timestamp * 1000)
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(language, {
     year: 'numeric',
     month: 'long',
     day: 'numeric',

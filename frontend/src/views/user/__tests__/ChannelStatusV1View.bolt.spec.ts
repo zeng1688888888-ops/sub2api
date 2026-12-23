@@ -86,6 +86,31 @@ afterEach(() => {
 })
 
 describe('Themed channel status', () => {
+  it.each(['bolt', 'drift'])('combines live platform, status and search filters in %s', async (theme) => {
+    skin.value = theme
+    api.list.mockResolvedValueOnce({ items: Array.from({ length: 13 }, (_, i) => ({
+      ...channel(i + 1), provider: i % 2 ? 'deepseek' : 'gemini',
+    })) })
+    const view = await openMonitor()
+    await view.get('.fleet-pages button:last-child').trigger('click')
+    await view.get('.fleet-route').trigger('click')
+    await flushPromises()
+    expect(view.find('.fleet-detail').exists()).toBe(true)
+    const select = view.getComponent({ name: 'Select' })
+    expect(select.props('options').map((option: { value: string }) => option.value)).toEqual(['', 'gemini', 'deepseek'])
+    select.vm.$emit('update:modelValue', 'deepseek')
+    await flushPromises()
+    expect(view.find('.fleet-detail').exists()).toBe(false)
+    expect(view.get('.fleet-title').text()).toBe('Channel 2')
+    expect(view.get('[data-state=all] strong').text()).toBe('6')
+    await view.get('[data-state=down]').trigger('click')
+    expect(view.findAll('.fleet-route')).toHaveLength(1)
+    await view.get('.fleet-search input').setValue('extra-1')
+    await view.get('.fleet-empty button').trigger('click')
+    expect(view.get('[data-state=all] strong').text()).toBe('13')
+    expect(select.props('modelValue')).toBe('')
+  })
+
   it.each(['bolt', 'drift'])('filters faults and models without exposing the group in %s', async (theme) => {
     skin.value = theme
     const view = await openMonitor()

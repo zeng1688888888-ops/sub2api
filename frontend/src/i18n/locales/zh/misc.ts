@@ -111,6 +111,11 @@ export default {
 
   // User Subscriptions Page
   userSubscriptions: {
+    inUse: '使用中',
+    details: '订阅详情',
+    platform: '平台',
+    starts: '生效时间',
+    revokedAt: '撤销时间',
     title: '我的订阅',
     description: '查看您的订阅计划和用量',
     noActiveSubscriptions: '暂无有效订阅',
@@ -119,6 +124,7 @@ export default {
     status: {
       active: '有效',
       expired: '已过期',
+      suspended: '已暂停',
       revoked: '已撤销'
     },
     usage: '用量',

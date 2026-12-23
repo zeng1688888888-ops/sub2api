@@ -6,7 +6,7 @@
         <h2>{{ loading ? '…' : t('common.total') + ' · ' + subscriptions.length }}</h2>
       </PixelHero>
     </template>
-    <div class="space-y-6" :class="{ 'pixel-subscriptions': skin === 'drift' }">
+    <div class="space-y-6" :class="{ 'pixel-subscriptions': skin === 'drift', 'plan-library': themed }">
       <!-- Loading State -->
       <div v-if="loading" class="flex justify-center py-12">
         <div
@@ -31,17 +31,27 @@
         </p>
       </div>
 
+      <div v-else-if="themed" class="plan-filters" role="group" :aria-label="t('common.status')">
+        <button
+          v-for="tab in tabs" :key="tab.status" type="button" :data-status="tab.status"
+          :disabled="!tab.count" :aria-pressed="currentStatus === tab.status" @click="selectedStatus = tab.status"
+        >
+          {{ tab.status === 'active' ? t('userSubscriptions.inUse') : t(`userSubscriptions.status.${tab.status}`) }}
+          <b>{{ tab.count }}</b>
+        </button>
+      </div>
+
       <!-- Subscriptions Grid -->
-      <div v-else class="grid gap-6 lg:grid-cols-2">
+      <div v-if="!loading && subscriptions.length" class="grid gap-6 lg:grid-cols-2">
         <div
-          v-for="subscription in subscriptions"
+          v-for="subscription in visibleSubscriptions"
           :key="subscription.id"
-          class="overflow-hidden rounded-2xl border bg-white dark:bg-dark-800"
+          class="plan-card overflow-hidden rounded-2xl border bg-white dark:bg-dark-800"
           :class="platformBorderClass(subscription.group?.platform || '')"
         >
           <!-- Header -->
           <div
-            class="flex items-center justify-between border-b border-gray-100 p-4 dark:border-dark-700"
+            class="plan-head flex items-center justify-between border-b border-gray-100 p-4 dark:border-dark-700"
           >
             <div class="flex items-center gap-3">
               <div :class="['h-1.5 w-1.5 shrink-0 rounded-full', platformAccentDotClass(subscription.group?.platform || '')]" />
@@ -89,7 +99,7 @@
           </div>
 
           <!-- Usage Progress -->
-          <div class="space-y-4 p-4">
+          <div class="plan-quota space-y-4 p-4">
             <!-- Expiration Info -->
             <div v-if="subscription.expires_at" class="flex items-center justify-between text-sm">
               <span class="text-gray-500 dark:text-dark-400">{{
@@ -249,14 +259,44 @@
               </div>
             </div>
           </div>
+          <button v-if="themed" class="plan-more" type="button" @click="selectedPlan = subscription">
+            {{ t('userSubscriptions.details') }} <Icon name="chevronRight" size="sm" />
+          </button>
         </div>
       </div>
     </div>
+
+    <BaseDialog
+      v-if="themed" :show="!!selectedPlan" :title="t('userSubscriptions.details')"
+      :close-label="t('common.close')" trap-focus close-on-click-outside @close="selectedPlan = null"
+    >
+      <div v-if="selectedPlan" class="plan-details">
+        <h4>
+          <img v-if="skin === 'drift'" :src="art.subs" class="pixel-icon" alt="" />
+          {{ selectedPlan.group?.name || `Group #${selectedPlan.group_id}` }}
+          <span>#{{ selectedPlan.id }}</span>
+        </h4>
+        <p v-if="selectedPlan.group?.description">{{ selectedPlan.group.description }}</p>
+        <dl>
+          <div><dt>{{ t('common.status') }}</dt><dd>{{ t(`userSubscriptions.status.${selectedPlan.status}`) }}</dd></div>
+          <div v-if="selectedPlan.group?.platform"><dt>{{ t('userSubscriptions.platform') }}</dt><dd>{{ platformLabel(selectedPlan.group.platform) }}</dd></div>
+          <div><dt>{{ t('userSubscriptions.starts') }}</dt><dd>{{ formatDateTimeToMinute(selectedPlan.starts_at) }}</dd></div>
+          <div><dt>{{ t('userSubscriptions.expires') }}</dt><dd>{{ selectedPlan.expires_at ? formatDateTimeToMinute(selectedPlan.expires_at) : t('userSubscriptions.noExpiration') }}</dd></div>
+          <div v-if="selectedPlan.revoked_at"><dt>{{ t('userSubscriptions.revokedAt') }}</dt><dd>{{ formatDateTimeToMinute(selectedPlan.revoked_at) }}</dd></div>
+          <div><dt>{{ t('payment.planCard.rate') }}</dt><dd>×{{ selectedPlan.group?.rate_multiplier ?? 1 }}</dd></div>
+          <div v-if="subscriptionHasPeakRate(selectedPlan)"><dt>{{ t('payment.planCard.peakRate') }}</dt><dd>{{ subscriptionPeakRateLabel(selectedPlan) }}</dd></div>
+          <div v-for="{ period, used, limit } in quotaDetails" :key="period">
+            <dt>{{ t(`userSubscriptions.${period}`) }}</dt>
+            <dd>${{ used.toFixed(2) }} / {{ limit ? `$${limit.toFixed(2)}` : t('userSubscriptions.unlimited') }}</dd>
+          </div>
+        </dl>
+      </div>
+    </BaseDialog>
   </AppLayout>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
@@ -266,6 +306,7 @@ import { skin } from '@/composables/appearance'
 import PixelHero from '@/components/user/drift/PixelHero.vue'
 import { art } from '@/components/user/drift/pixelArt'
 import AppLayout from '@/components/layout/AppLayout.vue'
+import BaseDialog from '@/components/common/BaseDialog.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { formatDateTimeToMinute } from '@/utils/format'
 import { hasPeakRate, formatPeakRateWindow, serverTimezoneLabel } from '@/utils/peak-rate'
@@ -293,6 +334,26 @@ const appStore = useAppStore()
 
 const subscriptions = ref<UserSubscription[]>([])
 const loading = ref(true)
+const themed = computed(() => skin.value !== 'classic')
+const selectedPlan = ref<UserSubscription | null>(null)
+const selectedStatus = ref<UserSubscription['status']>('active')
+const quotaPeriods = ['daily', 'weekly', 'monthly'] as const
+const quotaDetails = computed(() => quotaPeriods.map(period => ({
+  period,
+  used: selectedPlan.value?.[`${period}_usage_usd`] ?? 0,
+  limit: selectedPlan.value?.group?.[`${period}_limit_usd`],
+})))
+const tabs = computed(() => {
+  const counts = new Map<UserSubscription['status'], number>([['active', 0], ['expired', 0]])
+  for (const { status } of subscriptions.value) counts.set(status, (counts.get(status) ?? 0) + 1)
+  return Array.from(counts, ([status, count]) => ({ status, count }))
+})
+const currentStatus = computed(() => tabs.value.find(tab => tab.status === selectedStatus.value && tab.count)?.status
+  ?? tabs.value.find(tab => tab.count)?.status)
+const visibleSubscriptions = computed(() => themed.value
+  ? subscriptions.value.filter(item => item.status === currentStatus.value)
+  : subscriptions.value)
+watch(themed, () => { selectedPlan.value = null })
 
 function subscriptionHasPeakRate(subscription: UserSubscription): boolean {
   return hasPeakRate(subscription.group)
@@ -403,3 +464,68 @@ onMounted(() => {
   loadSubscriptions()
 })
 </script>
+
+<style scoped>
+.plan-library { --plan-gap: var(--px-gap, 20px); }
+.plan-filters {
+  display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; width: fit-content; max-width: 100%;
+  background: var(--v-panel); border: var(--v-edge) solid var(--v-line); border-radius: 11px; box-shadow: var(--v-shadow);
+}
+.plan-filters button {
+  display: flex; gap: 8px; align-items: center; justify-content: center; flex: auto;
+  padding: 7px 14px; border-radius: 7px; font-weight: 650; font-size: 13px;
+}
+.plan-filters button:disabled { opacity: .55; }
+.plan-filters button:hover:not(:disabled) { background: var(--v-soft); }
+.plan-filters button[aria-pressed=true]:not(:disabled) { background: var(--v-brand); color: var(--v-label); }
+.pixel-subscriptions .plan-filters button[aria-pressed=true]:not(:disabled) { color: white; background: linear-gradient(#8768ed, #6a48d6); }
+.plan-filters b { padding: 0 6px; border-radius: 5px; background: color-mix(in srgb, currentColor 14%, transparent); }
+.plan-library .grid { gap: var(--plan-gap); margin-top: var(--plan-gap); }
+.plan-library .plan-card {
+  min-width: 0; display: flex; flex-direction: column; font-variant-numeric: tabular-nums;
+  background: var(--v-panel); border: var(--v-edge) solid var(--v-line); border-radius: var(--v-radius); box-shadow: var(--v-shadow);
+}
+.plan-library .plan-head {
+  flex-wrap: wrap; gap: 12px; padding: 18px 20px; border-color: var(--px-rule, var(--v-line));
+  background: linear-gradient(115deg, var(--v-soft), var(--v-panel));
+}
+.plan-library .plan-head > div:first-child { min-width: 0; overflow-wrap: anywhere; flex: 1 1 210px; }
+.plan-library .plan-head > div:first-child > div:last-child { min-width: 0; }
+.plan-library .plan-head > div:first-child > div:last-child > div { flex-wrap: wrap; }
+.plan-library .plan-head h3 { color: var(--v-ink); font-size: 17px; font-weight: 750; }
+.plan-library .plan-head p, .plan-library .plan-head .text-gray-400 { color: var(--px-muted, var(--v-ink)); font-size: 12px; }
+.plan-library .plan-head button { padding: 7px 13px; background: var(--v-brand); color: var(--v-label); }
+.pixel-subscriptions .plan-head button { color: white; box-shadow: 0 2px #493095; }
+.plan-library .plan-head button:hover { filter: brightness(1.14); }
+.pixel-subscriptions .plan-head {
+  --landscape: var(--px-scene);
+  background: linear-gradient(90deg, var(--v-panel) 15%, color-mix(in srgb, var(--v-panel) 84%, transparent) 43%, transparent),
+    var(--landscape) right 58% / cover;
+}
+.pixel-subscriptions .plan-card:nth-child(even) .plan-head { --landscape: var(--px-bay); }
+.plan-library .plan-quota { flex: 1; padding: 18px 20px; }
+.plan-library .plan-quota .justify-between { gap: 6px 14px; flex-wrap: wrap; }
+.pixel-subscriptions .plan-quota .h-2 { border-radius: 3px; background: var(--px-rule); }
+.pixel-subscriptions .plan-quota .h-2 > div { border-radius: 3px; box-shadow: inset 0 -2px #24214e24; }
+.pixel-subscriptions .plan-quota .bg-green-500 { background: linear-gradient(90deg, var(--v-pop), var(--v-brand)); }
+.plan-more {
+  display: flex; align-items: center; justify-content: space-between; margin: 0 20px;
+  padding-block: 14px; border-top: 1px solid var(--px-rule, var(--v-line)); font-weight: 650; color: var(--v-focus); font-size: 14px;
+}
+.plan-more:hover { text-decoration: underline; text-underline-offset: 4px; }
+.plan-details { font-size: 14px; color: var(--v-ink); overflow-wrap: anywhere; }
+.plan-details h4 { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 750; }
+.plan-details h4 span { margin-left: auto; color: var(--v-focus); font: 14px monospace; }
+.plan-details p { margin-top: 6px; color: var(--px-muted, var(--v-ink)); }
+.plan-details dl { margin-top: 16px; }
+.plan-details dl div { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--px-rule, var(--v-line)); padding-block: 9px; }
+.plan-details dt { flex: none; color: var(--px-muted, var(--v-ink)); }
+.plan-details dd { text-align: right; font-weight: 600; }
+@media (max-width: 600px) {
+  .plan-filters:has(button:nth-child(3)) { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan-filters button:last-child:nth-child(3) { grid-column: 1 / -1; }
+  .plan-library .plan-head, .plan-library .plan-quota { padding: 15px; }
+  .plan-library .plan-head > div:last-child { width: 100%; justify-content: space-between; }
+  .plan-filters button { padding-inline: 10px; }
+}
+</style>

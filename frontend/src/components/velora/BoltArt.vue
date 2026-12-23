@@ -1,5 +1,5 @@
 <template>
-  <div ref="anchor" class="bolt-art">
+  <div ref="anchor" class="bolt-art" :class="{ banner }">
     <div class="poster">
       <div class="inkdots"></div>
       <div class="trackring"></div>
@@ -60,15 +60,17 @@
 </template>
 <script setup lang="ts">
 import { rabbitMotion } from './motions'
+import './motion.css'
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
+const props = defineProps<{ banner?: boolean }>()
 const anchor = ref<HTMLElement>()
 const controller = new AbortController()
 onBeforeUnmount(() => controller.abort())
 onMounted(() => {
-  if (anchor.value && window.ResizeObserver)
-    rabbitMotion(anchor.value.closest('.world-cover')!, controller.signal)
+  const site = props.banner ? anchor.value?.parentElement : anchor.value?.closest<HTMLElement>('.world-cover')
+  if (site && window.ResizeObserver) rabbitMotion(site, controller.signal)
 })
 </script>
 <style scoped>
@@ -290,5 +292,11 @@ onMounted(() => {
 }
 .dark .bolt-art .rays {
   filter: invert(1);
+}
+.banner .poster :is(.trackring, .quake, .inkdots, .bloom, .smiley, .rays, .thunder, .toyfuzz) { display: none; }
+.banner .poster .bunny { transform: rotate(-7deg); touch-action: pan-y; }
+.banner .poster .kapow { right: -18px; top: 78px; }
+@media (prefers-reduced-motion: reduce) {
+  .banner .poster .bunny { animation: none; }
 }
 </style>

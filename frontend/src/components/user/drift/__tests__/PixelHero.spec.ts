@@ -10,7 +10,7 @@ describe('PixelHero companion', () => {
     vi.restoreAllMocks()
   })
 
-  it.each(['dashboard', 'keys'] as const)('cycles greetings and extends the reaction on %s', async (kind) => {
+  it.each(['dashboard', 'keys', 'profile'] as const)('cycles greetings and extends the reaction on %s', async (kind) => {
     vi.useFakeTimers()
     const wrapper = mount(PixelHero, { props: { kind } })
     const robot = wrapper.get('button.robot')
@@ -44,7 +44,7 @@ describe('PixelHero companion', () => {
     expect(robot.style.getPropertyValue('--ex')).toBe('0')
   })
 
-  it.each(['gift', 'subscriptions', 'profile', 'affiliate'] as const)('leaves %s unchanged', (kind) => {
+  it.each(['gift', 'subscriptions', 'affiliate'] as const)('leaves %s unchanged', (kind) => {
     const wrapper = mount(PixelHero, { props: { kind } })
     expect(wrapper.find('.robot').exists()).toBe(false)
     wrapper.unmount()

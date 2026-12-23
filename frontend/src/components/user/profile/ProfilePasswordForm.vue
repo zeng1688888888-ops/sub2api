@@ -78,6 +78,7 @@ import { userAPI } from '@/api'
 import { extractApiErrorMessage } from '@/utils/apiError'
 
 const { t } = useI18n()
+const emit = defineEmits<{ saved: [] }>()
 const appStore = useAppStore()
 const props = withDefaults(defineProps<{
   embedded?: boolean
@@ -108,6 +109,7 @@ const handleChangePassword = async () => {
     await userAPI.changePassword(form.value.old_password, form.value.new_password)
     form.value = { old_password: '', new_password: '', confirm_password: '' }
     appStore.showSuccess(t('profile.passwordChangeSuccess'))
+    emit('saved')
   } catch (error: unknown) {
     appStore.showError(extractApiErrorMessage(error, t('profile.passwordChangeFailed')))
   } finally {

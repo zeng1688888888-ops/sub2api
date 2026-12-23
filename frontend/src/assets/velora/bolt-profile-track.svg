@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 192" preserveAspectRatio="none" fill="none">
+  <defs>
+    <pattern id="race" width="30" height="30" patternUnits="userSpaceOnUse">
+      <path d="M0 0h30v30H0z" fill="#241a37"/>
+      <path d="M0 0h15v15H0zm15 15h15v15H15z" fill="#f3edff"/>
+    </pattern>
+    <linearGradient id="fade">
+      <stop stop-color="white" stop-opacity="0"/><stop offset=".27" stop-color="white"/>
+      <stop offset=".74" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="sides"><path fill="url(#fade)" d="M0 0h680v192H0z"/></mask>
+    <path id="star" d="M0-18Q2-2 16 0Q2 2 0 18Q-2 2-16 0Q-2-2 0-18"/>
+  </defs>
+  <g mask="url(#sides)">
+    <g transform="rotate(-13 340 98) skewX(-10)">
+      <path d="M0 74h700v45H0z" fill="url(#race)" opacity=".62"/>
+      <path d="M0 68h700M0 125h700" stroke="#c7a1ff" stroke-width="2"/>
+    </g>
+    <path d="M2 191Q84 18 464 24C701 28 437 182 219 215" stroke="#fff9" stroke-dasharray="4 6"/>
+    <path d="M0 210Q120 46 446 8C665-12 571 131 322 203" stroke="#eaff8e" stroke-width="1.7"/>
+    <path d="M46 106Q40 200 289 151Q488 110 608 27" stroke="#fff9"/>
+    <path d="M28 173Q184 210 421 157Q557 129 687 59" stroke="#d6ff36" stroke-width="2.5"/>
+  </g>
+  <g fill="#fffdf3">
+    <use href="#star" transform="translate(111 111) rotate(11) scale(.62)"/>
+    <use href="#star" transform="translate(154 46) rotate(11) scale(1.09)"/>
+    <use href="#star" transform="translate(174 64) scale(.43)"/>
+    <use href="#star" transform="translate(496 89) scale(.81)"/>
+    <use href="#star" transform="translate(212 166) scale(.65)"/>
+  </g>
+  <g fill="#dcff53">
+    <use href="#star" transform="translate(118 162) scale(.68)"/>
+    <use href="#star" transform="translate(483 133) rotate(-10) scale(1.04)"/>
+    <use href="#star" transform="translate(465 151) scale(.49)"/>
+  </g>
+  <g transform="translate(203 57) rotate(-14)" stroke-linejoin="round">
+    <path d="M0 0l-33 43 23-3-20 31 64-48-28 3L39 0Z" stroke="#181320" stroke-width="6"/>
+    <path d="M0-3l-33 43 23-3-20 31 64-48-28 3L39-3Z" fill="#d6ff36" stroke="#fffef6" stroke-width="3"/>
+  </g>
+  <path d="M407 42l6-17m7 25 19-17m-8 28 21-5" stroke="#f5ffb8" stroke-width="5.4" stroke-linecap="round"/>
+</svg>

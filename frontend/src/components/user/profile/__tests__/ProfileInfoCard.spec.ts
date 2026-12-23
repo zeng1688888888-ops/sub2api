@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import ProfileInfoCard from '@/components/user/profile/ProfileInfoCard.vue'
+import { selectSkin } from '@/composables/appearance'
 import type { User } from '@/types'
 
 vi.mock('vue-router', () => ({
@@ -70,7 +71,10 @@ function createUser(overrides: Partial<User> = {}): User {
   }
 }
 
-describe('ProfileInfoCard', () => {
+describe('ProfileInfoCard (classic inline editors)', () => {
+  beforeAll(() => selectSkin('classic'))
+  afterAll(() => selectSkin('bolt'))
+
   it.each([
     { avatar_source: 'dingtalk', username_source: 'dingtalk' },
     { profile_sources: { avatar: { provider: 'dingtalk' }, username: { provider: 'dingtalk' } } },

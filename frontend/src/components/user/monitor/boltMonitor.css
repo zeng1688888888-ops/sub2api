@@ -342,6 +342,25 @@
   gap: 14px;
   margin: clamp(18px, 1.9vw, 27px) 0 clamp(14px, 1.36vw, 19px);
 }
+.bolt-fleet .fleet-platform {
+  flex: 0 0 clamp(135px, 12vw, 176px);
+  min-width: 0;
+  margin-left: auto;
+}
+.bolt-fleet .fleet-platform .select-trigger {
+  justify-content: space-between;
+  height: var(--vf-ctl);
+  padding: 0 11px;
+  border: 1px solid var(--vf-thin);
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 2px 2px #1c172108;
+}
+.bolt-fleet .fleet-platform .select-trigger:is(:hover,[aria-expanded='true']) {
+  border-color: var(--v-focus);
+  box-shadow: 0 0 0 3px var(--vr-purplebg);
+}
 .bolt-fleet :is(.fleet-search, .fleet-switch) {
   height: var(--vf-ctl);
   border-radius: 11px;
@@ -1569,6 +1588,11 @@
     width: 32px;
     height: 32px;
   }
+}
+@media (max-width: 520px) {
+  .bolt-fleet .fleet-filter { flex-wrap: wrap; }
+  .bolt-fleet .fleet-filter .fleet-search { flex: 1 0 100%; }
+  .bolt-fleet .fleet-platform { flex: 1 1 0; }
 }
 @media (width<540px) {
   .bolt-fleet .fleet-totals span {

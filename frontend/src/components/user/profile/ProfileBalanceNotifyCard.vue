@@ -1,6 +1,6 @@
 <template>
-  <div class="card">
-    <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
+  <div class="card" :class="{ 'account-panel account-alerts': compact }">
+    <div v-if="!compact" class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
       <h2 class="text-lg font-medium text-gray-900 dark:text-white">
         {{ t('profile.balanceNotify.title') }}
       </h2>
@@ -8,32 +8,61 @@
         {{ t('profile.balanceNotify.description') }}
       </p>
     </div>
-    <div class="px-6 py-6 space-y-6">
+    <div :class="compact ? '' : 'px-6 py-6 space-y-6'">
       <!-- Enable toggle -->
       <div class="flex items-center justify-between">
-        <label class="input-label mb-0">{{ t('profile.balanceNotify.enabled') }}</label>
+        <h3 v-if="compact">
+          <slot name="icon"><img class="pixel-icon" :src="art.money" alt="" /></slot>
+          {{ t('profile.summary.alerts') }}
+        </h3>
+        <label v-else class="input-label mb-0">{{ t('profile.balanceNotify.enabled') }}</label>
         <label class="relative inline-flex items-center cursor-pointer">
-          <input type="checkbox" v-model="notifyEnabled" @change="handleToggle" class="sr-only peer" />
+          <input type="checkbox" v-model="notifyEnabled" :aria-label="t('profile.balanceNotify.enabled')" @change="handleToggle" class="sr-only peer" />
           <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 dark:peer-focus:ring-primary-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:after:border-gray-600 peer-checked:bg-primary-600"></div>
         </label>
       </div>
 
-      <template v-if="notifyEnabled">
+      <template v-if="compact">
+        <div class="account-setting">
+          <div>
+            <strong v-if="!expanded || !notifyEnabled">{{ t('profile.summary.threshold') }}</strong>
+            <p v-if="!notifyEnabled">{{ t('profile.summary.alertsOff') }}</p>
+            <p v-else-if="effectiveThreshold > 0">{{ t(percentage ? 'profile.summary.alertAtPercent' : 'profile.summary.alertAt', { amount: effectiveThreshold }) }}</p>
+            <p v-else>{{ t('profile.summary.noThreshold') }}</p>
+          </div>
+          <button v-if="notifyEnabled" type="button" :class="actionClass" :aria-expanded="expanded" @click="expanded = !expanded">
+            {{ t(expanded ? 'common.collapse' : 'common.edit') }} <Icon :name="expanded ? 'chevronUp' : 'edit'" size="sm" />
+          </button>
+        </div>
+        <div v-if="notifyEnabled && !expanded" class="account-detail">
+          <span>{{ t('profile.balanceNotify.extraEmails') }}</span>
+          <b v-if="recipients.length">{{ recipients.join(', ') }}</b>
+          <button v-else type="button" :class="actionClass" @click="openEmailSettings">
+            {{ t('profile.summary.configureEmail') }} <Icon name="chevronRight" size="xs" />
+          </button>
+        </div>
+      </template>
+
+      <div v-if="notifyEnabled && (!compact || expanded)" :class="compact ? 'account-notify-form' : 'space-y-6'">
         <!-- Custom threshold with save button -->
         <div>
-          <label class="input-label">
+          <label for="balance-notify-threshold" class="input-label">
+            <Icon v-if="compact" name="bell" size="sm" aria-hidden="true" />
             {{ t('profile.balanceNotify.threshold') }}
-            <span class="text-xs text-gray-400 ml-2">{{ t('profile.balanceNotify.thresholdHint') }}</span>
+            <span v-if="!compact" class="text-xs text-gray-400 ml-2">{{ t('profile.balanceNotify.thresholdHint') }}</span>
           </label>
-          <div class="flex items-center gap-2">
-            <span class="text-gray-500">$</span>
+          <p v-if="compact" id="balance-notify-threshold-hint" class="mb-2 text-xs">{{ t('profile.balanceNotify.thresholdHint') }}</p>
+          <div class="relative flex items-center gap-2">
+            <span class="text-gray-500" :class="{ 'threshold-unit': compact }">{{ percentage ? '%' : '$' }}</span>
             <input
+              id="balance-notify-threshold"
               v-model.number="customThreshold"
               type="number"
               min="0"
               step="0.01"
+              :aria-describedby="compact ? 'balance-notify-threshold-hint' : undefined"
               class="input flex-1"
-              :placeholder="systemDefaultThreshold > 0 ? `${t('profile.balanceNotify.systemDefault')} $${systemDefaultThreshold}` : t('profile.balanceNotify.thresholdPlaceholder')"
+              :placeholder="thresholdPlaceholder"
             />
             <button
               @click="handleThresholdUpdate"
@@ -47,16 +76,21 @@
 
         <!-- Email list with toggles -->
         <div>
-          <label class="input-label">{{ t('profile.balanceNotify.extraEmails') }}</label>
-          <p class="mb-2 text-xs text-yellow-600 dark:text-yellow-400">{{ t('profile.balanceNotify.extraEmailsHint') }}</p>
+          <label class="input-label" :for="canAddMore ? 'balance-notify-email' : undefined">
+            <Icon v-if="compact" name="mail" size="sm" aria-hidden="true" />
+            {{ t('profile.balanceNotify.extraEmails') }}
+          </label>
+          <p id="balance-notify-email-hint" class="mb-2 text-xs dark:text-yellow-400" :class="compact ? 'text-amber-800' : 'text-yellow-600'">
+            {{ t('profile.balanceNotify.extraEmailsHint') }}
+          </p>
 
           <!-- Saved email entries -->
           <div v-if="emailEntries.length > 0" class="space-y-2 mb-3">
             <div v-for="(entry, idx) in emailEntries" :key="idx"
-              class="flex items-center justify-between px-3 py-2 bg-gray-50 dark:bg-dark-700 rounded-lg">
+              class="notify-address flex items-center justify-between px-3 py-2 bg-gray-50 dark:bg-dark-700 rounded-lg">
               <div class="flex items-center gap-2 min-w-0 flex-1">
                 <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                  <input type="checkbox" :checked="!entry.disabled" @change="handleEmailToggle(entry)" class="sr-only peer" />
+                  <input type="checkbox" :checked="!entry.disabled" :aria-label="entry.email" @change="handleEmailToggle(entry)" class="sr-only peer" />
                   <div class="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:after:border-gray-500 peer-checked:bg-primary-600"></div>
                 </label>
                 <span class="text-sm text-gray-700 dark:text-gray-300 truncate">{{ entry.email }}</span>
@@ -133,8 +167,11 @@
           <!-- Add new email input (hidden when at limit) -->
           <div v-if="canAddMore" class="flex gap-2">
             <input
+              id="balance-notify-email"
+              ref="emailInput"
               v-model="newEmail"
               type="email"
+              aria-describedby="balance-notify-email-hint"
               class="input flex-1"
               :placeholder="t('profile.balanceNotify.emailPlaceholder')"
               @keyup.enter="addPendingEmail"
@@ -151,19 +188,22 @@
             {{ t('profile.balanceNotify.maxEmailsReached') }}
           </p>
         </div>
-      </template>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, nextTick, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useAppStore } from '@/stores/app'
 import { userAPI } from '@/api'
 import { extractApiErrorMessage } from '@/utils/apiError'
 import type { NotifyEmailEntry } from '@/types'
+import { Icon } from '@/components/icons'
+import { art } from '../drift/pixelArt'
+import { maskEmail } from './maskEmail'
 
 const maxTotalEmails = 3
 
@@ -178,6 +218,9 @@ interface PendingEmail {
 }
 
 const props = defineProps<{
+  compact?: boolean
+  actionClass?: string
+  percentage?: boolean
   enabled: boolean
   threshold: number | null
   extraEmails: NotifyEmailEntry[]
@@ -192,8 +235,20 @@ const appStore = useAppStore()
 const notifyEnabled = ref(props.enabled)
 const customThreshold = ref<number | null>(props.threshold)
 const emailEntries = ref<NotifyEmailEntry[]>([...props.extraEmails])
+const expanded = ref(false)
+const effectiveThreshold = computed(() => props.threshold ?? props.systemDefaultThreshold)
+const thresholdPlaceholder = computed(() => {
+  const amount = props.systemDefaultThreshold
+  if (amount <= 0) return t('profile.balanceNotify.thresholdPlaceholder')
+  return `${t('profile.balanceNotify.systemDefault')} ${props.percentage ? `${amount}%` : `$${amount}`}`
+})
+// Only verified, enabled addresses receive alerts. The login email is just a form suggestion.
+const recipients = computed(() => emailEntries.value
+  .filter(entry => entry.verified && !entry.disabled)
+  .map(entry => maskEmail(entry.email)))
 const pendingEmails = ref<PendingEmail[]>([])
 const newEmail = ref('')
+const emailInput = ref<HTMLInputElement | null>(null)
 const savingThreshold = ref(false)
 
 // State for verifying saved unverified emails
@@ -208,6 +263,12 @@ let disposed = false
 const canAddMore = computed(() => {
   return emailEntries.value.length + pendingEmails.value.length < maxTotalEmails
 })
+
+async function openEmailSettings() {
+  expanded.value = true
+  await nextTick()
+  emailInput.value?.focus()
+}
 
 watch(() => props.enabled, (val) => { notifyEnabled.value = val })
 watch(() => props.threshold, (val) => { customThreshold.value = val })
@@ -376,3 +437,57 @@ async function verifySavedEmail(email: string) {
   }
 }
 </script>
+
+<style scoped>
+.account-notify-form {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 14px;
+  align-items: start;
+  color: var(--profile-muted, var(--px-muted));
+}
+.account-notify-form > div {
+  min-width: 0;
+  padding: clamp(12px, 1.2vw, 18px);
+  background: color-mix(in srgb, var(--v-soft) 25%, var(--v-panel));
+  border: 1px solid color-mix(in srgb, var(--v-focus) 17%, var(--v-panel));
+  border-radius: var(--v-radius);
+}
+.account-notify-form .input-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 5px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--v-ink);
+}
+.account-notify-form .input-label svg { color: var(--v-focus); }
+.account-notify-form .threshold-unit {
+  position: absolute;
+  left: 12px;
+  color: var(--v-focus);
+  font-weight: 700;
+  pointer-events: none;
+}
+.account-notify-form .input[type=number] { padding-left: 32px; }
+.account-notify-form .input { min-width: 0; }
+.account-notify-form .btn { min-height: 40px; padding-inline: 15px; font-size: 14px; }
+.account-notify-form .notify-address { background: var(--v-panel); }
+.account-notify-form .notify-address .truncate { white-space: normal; }
+.account-notify-form .text-primary-600 { color: var(--v-focus); }
+.account-notify-form .text-green-500 { color: color-mix(in srgb, #10b981 48%, var(--v-ink)); }
+.account-notify-form .text-yellow-500 { color: color-mix(in srgb, #e09209 50%, var(--v-ink)); }
+.account-notify-form .text-red-500 { color: color-mix(in srgb, #f43f5e 64%, var(--v-ink)); }
+.account-notify-form .space-y-2 button:hover:not(:disabled) { text-decoration: underline; }
+.account-notify-form .space-y-2 > div { flex-wrap: wrap; gap: 8px; }
+.account-notify-form .space-y-2 > div > :first-child { min-width: min(210px, 100%); }
+.account-notify-form .space-y-2 > div > :last-child { flex-wrap: wrap; max-width: 100%; }
+@container (max-width: 310px) {
+  .account-notify-form .input { font-size: 13px; padding-inline: 9px; }
+  .account-notify-form .input[type=number] { padding-left: 25px; }
+  .account-notify-form .threshold-unit { left: 9px; }
+  .account-notify-form .btn { padding-inline: 9px; }
+}
+</style>
