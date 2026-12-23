@@ -35,6 +35,9 @@ TOKEN_KEY = "OPENAI_REAUTH_WORKER_TOKEN"
 API = "sub2api"
 POSTGRES = "sub2api-postgres"
 REDIS = "sub2api-redis"
+BACKUP_RESERVE_BYTES = 2 * 1024 ** 3
+PG_DUMP_COMMAND = ('PGPASSWORD="$POSTGRES_PASSWORD" exec pg_dump --format=custom --host=127.0.0.1 --port=5432 '
+                   '--username="$POSTGRES_USER" --dbname="$POSTGRES_DB"')
 
 
 class DeploymentError(Exception):
@@ -194,12 +197,24 @@ class Deployment:
                         str(self.root / "docker-compose.yml")]
         self.backup = None
 
-    def run(self, args, label, timeout=120, stdin=None, stdout=None):
+    def run(self, args, label, timeout=120, stdin=None, stdout=None, output_limit=None):
+        child_options = {}
+        if output_limit is not None:
+            require(sys.platform.startswith("linux") and stdout is not None
+                    and isinstance(output_limit, int) and output_limit > 0,
+                    "Bounded backup output requires Linux and a positive file-size limit.")
+            try:
+                import resource
+            except ImportError:
+                raise DeploymentError("The backup file-size limit is unavailable on this host.") from None
+            def limit_output_file():
+                resource.setrlimit(resource.RLIMIT_FSIZE, (output_limit, output_limit))
+            child_options["preexec_fn"] = limit_output_file
         try:
             result = subprocess.run(args, cwd=self.root, stdin=stdin,
                                     stdout=stdout if stdout is not None else subprocess.PIPE,
-                                    stderr=subprocess.PIPE, timeout=timeout, check=False)
-        except (OSError, subprocess.TimeoutExpired):
+                                    stderr=subprocess.PIPE, timeout=timeout, check=False, **child_options)
+        except (OSError, subprocess.SubprocessError):
             raise DeploymentError(label + " could not complete.") from None
         require(result.returncode == 0, label + " failed; detailed output is withheld to protect credentials.")
         return result.stdout or b""
@@ -217,6 +232,33 @@ class Deployment:
 
     def compose_json(self, extra=None):
         return self.json(self.compose + (extra or []) + ["config", "--format", "json"], "Resolve Compose")
+
+    def estimate_backup_space(self, database_size, data_size):
+        required_space = 2 * (database_size + data_size) + BACKUP_RESERVE_BYTES
+        free_space = shutil.disk_usage(self.root).free
+        measured_dump_bytes = None
+        print("Backup space bytes: free=" + str(free_space) + " required=" + str(required_space)
+              + " database_physical=" + str(database_size) + " data=" + str(data_size), flush=True)
+        if free_space < required_space:
+            print("Physical-size estimate exceeds free space. Measuring a fresh compressed database dump without saving it.", flush=True)
+            measure = "set -eu; set -o pipefail; " + PG_DUMP_COMMAND + " | wc -c"
+            output = self.run(["docker", "exec", POSTGRES, "sh", "-c", measure],
+                              "Measure compressed database backup", timeout=1800)
+            try:
+                count = output.decode("ascii").strip()
+            except UnicodeError:
+                raise DeploymentError("Compressed backup measurement returned an invalid byte count.") from None
+            require(re.fullmatch(r"[0-9]{1,20}", count) is not None,
+                    "Compressed backup measurement returned an invalid byte count.")
+            measured_dump_bytes = int(count)
+            require(measured_dump_bytes > 0, "Compressed backup measurement returned an empty dump.")
+            required_space = 2 * (measured_dump_bytes + data_size) + BACKUP_RESERVE_BYTES
+            free_space = shutil.disk_usage(self.root).free
+            print("Measured backup space bytes: free=" + str(free_space) + " required=" + str(required_space)
+                  + " compressed_dump=" + str(measured_dump_bytes), flush=True)
+        require(free_space >= required_space,
+                "Insufficient free deployment disk space for backups and a 2 GiB reserve.")
+        return required_space, measured_dump_bytes
 
     def preflight(self):
         require(sys.version_info >= (3, 10), "Python 3.10 or newer is required.")
@@ -296,12 +338,11 @@ class Deployment:
                                      "Estimate database backup space").decode().strip())
         data_size = sum(path.stat().st_size for path in data.rglob("*") if path.is_file())
         require(database_size > 0, "Could not estimate database backup size.")
-        required_space = 2 * (database_size + data_size) + 2 * 1024 ** 3
-        require(shutil.disk_usage(self.root).free >= required_space,
-                "Insufficient free deployment disk space for backups and a 2 GiB reserve.")
+        required_space, measured_dump_bytes = self.estimate_backup_space(database_size, data_size)
         # Keep effective config and inspect output only in memory during --check.
         return {"base": base, "api": api, "pg": pg, "redis": redis, "old_image": old_image,
                 "critical_files": critical_files(self.root), "required_space": required_space,
+                "measured_dump_bytes": measured_dump_bytes,
                 "files": {name: (self.root / name).read_bytes() for name in ("docker-compose.yml", ".env")}}
 
     def unchanged(self, state):
@@ -327,16 +368,24 @@ class Deployment:
             path.write_text(json.dumps(state[key], indent=2), encoding="utf-8")
             path.chmod(0o600)
         dump_path = self.backup / "postgres.dump"
-        dump = ('PGPASSWORD="$POSTGRES_PASSWORD" exec pg_dump --format=custom --host=127.0.0.1 --port=5432 '
-                '--username="$POSTGRES_USER" --dbname="$POSTGRES_DB"')
+        measured_dump_bytes = state.get("measured_dump_bytes")
+        dump_limit = 2 * measured_dump_bytes if measured_dump_bytes is not None else None
+        output_options = {"output_limit": dump_limit + 1} if dump_limit is not None else {}
         with dump_path.open("xb") as stream:
-            self.run(["docker", "exec", POSTGRES, "sh", "-c", dump], "Back up PostgreSQL", timeout=1800, stdout=stream)
-        require(dump_path.stat().st_size > 0, "PostgreSQL backup is empty.")
+            self.run(["docker", "exec", POSTGRES, "sh", "-c", PG_DUMP_COMMAND], "Back up PostgreSQL",
+                     timeout=1800, stdout=stream, **output_options)
+        dump_size = dump_path.stat().st_size
+        require(dump_size > 0, "PostgreSQL backup is empty.")
+        require(dump_limit is None or dump_size <= dump_limit, "PostgreSQL backup exceeded its measured size allowance.")
         with dump_path.open("rb") as stream:
             self.run(["docker", "exec", "-i", POSTGRES, "pg_restore", "--list"], "Validate PostgreSQL backup", timeout=300, stdin=stream)
         data_backup = self.backup / "data.tar.gz"
+        require(shutil.disk_usage(self.root).free >= BACKUP_RESERVE_BYTES,
+                "Free disk space fell below the 2 GiB reserve before archiving application data.")
         with tarfile.open(data_backup, "w:gz") as archive:
             archive.add(self.root / "data", arcname="data", recursive=True)
+        require(shutil.disk_usage(self.root).free >= BACKUP_RESERVE_BYTES,
+                "Free disk space fell below the 2 GiB reserve after archiving application data.")
         with tarfile.open(data_backup, "r:gz") as archive:
             require(bool(archive.getmembers()), "Data archive is empty.")
             for member in archive:
@@ -354,6 +403,8 @@ class Deployment:
         for path in self.backup.iterdir():
             if path.is_file():
                 path.chmod(0o600)
+        require(shutil.disk_usage(self.root).free >= BACKUP_RESERVE_BYTES,
+                "Free disk space fell below the 2 GiB reserve after completing backups.")
         print("Database, data, configuration and current binary backed up to: " + str(self.backup), flush=True)
 
     def apply(self, state):

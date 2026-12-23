@@ -309,8 +309,136 @@ class CommandAndCliTests(unittest.TestCase):
         self.assertNotIn("preserved backup directory", message)
 
 
+class BackupSpaceEstimationTests(unittest.TestCase):
+    DATABASE_BYTES = 21_747_160_767
+    DATA_BYTES = 85_418_398
+    FREE_BYTES = 18_157_715_456
+    MEASURED_BYTES = 1_401_241_878
+    REQUIRED_BYTES = 5_120_804_200
+
+    def setUp(self):
+        self.deployment = helper.Deployment(FIXTURE_ROOT)
+        self.output = io.StringIO()
+
+    def test_physical_size_fast_path_does_not_measure_a_dump(self):
+        required = 2 * (1_000_000 + 50_000) + 2 * 1024 ** 3
+        with patch.object(helper.shutil, "disk_usage", return_value=SimpleNamespace(free=required + 1)), \
+                patch.object(self.deployment, "run") as run:
+            self.assertEqual(self.deployment.estimate_backup_space(1_000_000, 50_000), (required, None))
+        run.assert_not_called()
+
+    def test_site_compressed_measurement_allows_backup_without_writing_a_dump(self):
+        with patch.object(helper.shutil, "disk_usage", return_value=SimpleNamespace(free=self.FREE_BYTES)) as disk_usage, \
+                patch.object(self.deployment, "run", return_value=f"{self.MEASURED_BYTES}\n".encode()) as run, \
+                redirect_stdout(self.output):
+            self.assertEqual(self.deployment.estimate_backup_space(self.DATABASE_BYTES, self.DATA_BYTES),
+                             (self.REQUIRED_BYTES, self.MEASURED_BYTES))
+        self.assertGreaterEqual(disk_usage.call_count, 2)
+        run.assert_called_once()
+        args, label = run.call_args.args[:2]
+        self.assertEqual(args[:3], ["docker", "exec", helper.POSTGRES])
+        self.assertEqual(label, "Measure compressed database backup")
+        self.assertIn("set -o pipefail", args[-1])
+        self.assertIn("pg_dump", args[-1])
+        self.assertIn("--format=custom", args[-1])
+        self.assertIn("wc -c", args[-1])
+        self.assertIsNone(run.call_args.kwargs.get("stdout"))
+        self.assertNotIn(DATABASE_PASSWORD, self.output.getvalue())
+
+    def test_measurement_process_failure_does_not_accept_partial_counter(self):
+        with patch.object(helper.shutil, "disk_usage", return_value=SimpleNamespace(free=self.FREE_BYTES)), \
+                patch.object(self.deployment, "run", side_effect=helper.DeploymentError("Measurement failed.")), \
+                redirect_stdout(self.output):
+            with self.assertRaises(helper.DeploymentError):
+                self.deployment.estimate_backup_space(self.DATABASE_BYTES, self.DATA_BYTES)
+
+    @unittest.skipUnless(sys.platform.startswith("linux") and Path("/bin/bash").is_file(),
+                         "Pipeline exit-status check requires Linux bash")
+    def test_real_measurement_pipeline_rejects_failed_dump_despite_numeric_counter(self):
+        completed = []
+        real_subprocess_run = subprocess.run
+        with tempfile.TemporaryDirectory() as directory:
+            deployment = helper.Deployment(Path(directory))
+            real_run = deployment.run
+
+            def run_shell(args, label, **kwargs):
+                self.assertEqual(args[:5], ["docker", "exec", helper.POSTGRES, "sh", "-c"])
+                return real_run(["/bin/bash", "-c", args[-1]], label, **kwargs)
+
+            def record_result(*args, **kwargs):
+                result = real_subprocess_run(*args, **kwargs)
+                completed.append(result)
+                return result
+
+            with patch.object(helper, "PG_DUMP_COMMAND", "(printf abc; exit 7)"), \
+                    patch.object(helper.shutil, "disk_usage", return_value=SimpleNamespace(free=self.FREE_BYTES)), \
+                    patch.object(deployment, "run", side_effect=run_shell), \
+                    patch.object(helper.subprocess, "run", side_effect=record_result), redirect_stdout(self.output):
+                with self.assertRaises(helper.DeploymentError):
+                    deployment.estimate_backup_space(self.DATABASE_BYTES, self.DATA_BYTES)
+        self.assertEqual(len(completed), 1)
+        self.assertEqual(completed[0].stdout.strip(), b"3")
+        self.assertEqual(completed[0].returncode, 7)
+
+    def test_rejects_empty_zero_negative_or_malformed_measurements(self):
+        for counter in (b"", b"0\n", b"-1\n", b"1.5\n", b"1 2\n", b"1\n2\n", b"\xff", TOKEN.encode()):
+            with self.subTest(counter=counter), \
+                    patch.object(helper.shutil, "disk_usage", return_value=SimpleNamespace(free=self.FREE_BYTES)), \
+                    patch.object(self.deployment, "run", return_value=counter), redirect_stdout(self.output):
+                with self.assertRaises(helper.DeploymentError) as raised:
+                    self.deployment.estimate_backup_space(self.DATABASE_BYTES, self.DATA_BYTES)
+                self.assertNotIn(TOKEN, str(raised.exception))
+
+    def test_rechecks_space_after_measurement_and_rejects_space_drop(self):
+        with patch.object(helper.shutil, "disk_usage", side_effect=[
+            SimpleNamespace(free=self.FREE_BYTES), SimpleNamespace(free=self.REQUIRED_BYTES - 1),
+        ]) as disk_usage, patch.object(self.deployment, "run", return_value=f"{self.MEASURED_BYTES}\n".encode()), \
+                redirect_stdout(self.output):
+            with self.assertRaises(helper.DeploymentError):
+                self.deployment.estimate_backup_space(self.DATABASE_BYTES, self.DATA_BYTES)
+        self.assertEqual(disk_usage.call_count, 2)
+
+    def test_rejects_a_measured_backup_that_still_exceeds_available_space(self):
+        with patch.object(helper.shutil, "disk_usage", return_value=SimpleNamespace(free=self.FREE_BYTES)), \
+                patch.object(self.deployment, "run", return_value=b"18000000000\n"), redirect_stdout(self.output):
+            with self.assertRaises(helper.DeploymentError):
+                self.deployment.estimate_backup_space(self.DATABASE_BYTES, self.DATA_BYTES)
+
+
+@unittest.skipUnless(sys.platform.startswith("linux"), "RLIMIT_FSIZE backup limiting requires Linux")
+class LimitedDumpProcessTests(unittest.TestCase):
+    def test_real_child_is_limited_without_changing_parent_limits(self):
+        import resource
+        parent_limits = resource.getrlimit(resource.RLIMIT_FSIZE)
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "partial.dump"
+            deployment = helper.Deployment(Path(directory))
+            with target.open("xb") as stream:
+                with self.assertRaises(helper.DeploymentError):
+                    deployment.run([sys.executable, "-c", "import os; os.write(1, b'x' * 4096); os.write(1, b'x')"],
+                                   "Limited dump", stdout=stream, output_limit=129)
+            self.assertGreater(target.stat().st_size, 0)
+            self.assertLessEqual(target.stat().st_size, 129)
+        self.assertEqual(resource.getrlimit(resource.RLIMIT_FSIZE), parent_limits)
+
+    def test_output_below_limit_is_retained_intact(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "small.dump"
+            deployment = helper.Deployment(Path(directory))
+            with target.open("xb") as stream:
+                deployment.run([sys.executable, "-c", "import os; os.write(1, b'PGDMP-small-fixture')"],
+                               "Small dump", stdout=stream, output_limit=129)
+            self.assertEqual(target.read_bytes(), b"PGDMP-small-fixture")
+
+
 class ReadOnlyPreflightTests(unittest.TestCase):
     def test_real_preflight_only_inspects_existing_deployment(self):
+        self.assert_preflight_is_readonly(compressed_fallback=False)
+
+    def test_compressed_measurement_preflight_leaves_files_and_services_unchanged(self):
+        self.assert_preflight_is_readonly(compressed_fallback=True)
+
+    def assert_preflight_is_readonly(self, compressed_fallback):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             (root / "data" / "secrets").mkdir(parents=True)
@@ -351,7 +479,11 @@ class ReadOnlyPreflightTests(unittest.TestCase):
                 if label == "Verify the API database backup target":
                     return b"sub2api|sub2api|172.20.0.3|5432\n"
                 if label == "Estimate database backup space":
-                    return b"1000000\n"
+                    return b"21747160767\n" if compressed_fallback else b"1000000\n"
+                if label == "Measure compressed database backup":
+                    self.assertTrue(compressed_fallback)
+                    self.assertIsNone(kwargs.get("stdout"))
+                    return b"1401241878\n"
                 self.fail("Unexpected command in read-only preflight: " + label)
             def path(value):
                 return root if str(value) == "/opt/sub2api" else Path(value)
@@ -368,6 +500,7 @@ class ReadOnlyPreflightTests(unittest.TestCase):
             self.assertEqual(files_before, files_after)
             self.assertEqual(state["api"]["Id"], api["Id"])
             self.assertEqual(set(state["critical_files"]), {"secrets/credential-operations.key"})
+            self.assertEqual(state["measured_dump_bytes"], 1_401_241_878 if compressed_fallback else None)
             self.assertFalse(any(any(command in call for command in ("up", "down", "pull", "run", "cp")) for call in calls), calls)
 
 
@@ -386,10 +519,13 @@ class ApplyWorkflowTests(unittest.TestCase):
             "pg": {"Id": "p" * 64}, "redis": {"Id": "r" * 64},
             "files": {name: (self.root / name).read_bytes() for name in ("docker-compose.yml", ".env")},
             "required_space": 1024 * 1024,
+            "measured_dump_bytes": None,
             "critical_files": helper.critical_files(self.root),
         }
         self.deployment = helper.Deployment(self.root)
         self.calls = []
+        self.output_limits = []
+        self.dump_bytes = b"PGDMP-fixture-database-backup"
         self.worker_bytes = b"# fixture Worker script\n"
         self.version_output = ("Sub2API " + helper.VERSION + " (commit: " + helper.COMMIT + ", built: fixture)\n").encode()
         self.bad_version = False
@@ -408,6 +544,7 @@ class ApplyWorkflowTests(unittest.TestCase):
         self.stack.enter_context(patch.object(self.deployment, "json", side_effect=self.fake_json))
         self.stack.enter_context(patch.object(self.deployment, "compose_json", side_effect=self.fake_compose_json))
         self.stack.enter_context(patch.object(self.deployment, "inspect", side_effect=self.fake_inspect))
+        self.stack.enter_context(patch.object(helper.shutil, "disk_usage", return_value=SimpleNamespace(free=20 * 1024 ** 3)))
         self.stack.enter_context(patch.object(helper.secrets, "token_hex", return_value=TOKEN))
         self.stack.enter_context(patch.object(helper, "WORKER_SHA256", hashlib.sha256(self.worker_bytes).hexdigest()))
         response = Mock()
@@ -419,8 +556,10 @@ class ApplyWorkflowTests(unittest.TestCase):
         self.output = io.StringIO()
         self.stack.enter_context(redirect_stdout(self.output))
 
-    def fake_run(self, args, label, timeout=120, stdin=None, stdout=None):
+    def fake_run(self, args, label, timeout=120, stdin=None, stdout=None, output_limit=None):
         self.calls.append(list(args))
+        if output_limit is not None:
+            self.output_limits.append((label, output_limit))
         if label == self.fail_label:
             raise helper.DeploymentError(label + " failed.")
         if "version" in label.lower():
@@ -428,7 +567,7 @@ class ApplyWorkflowTests(unittest.TestCase):
         if label == "Verify target image binary":
             return b"Sub2API 0.2.24 (commit: old)" if self.bad_version else self.version_output
         if label == "Back up PostgreSQL":
-            stdout.write(b"PGDMP-fixture-database-backup")
+            stdout.write(self.dump_bytes)
         if label == "Back up current API binary":
             Path(args[-1]).write_bytes(b"fixture-0.2.37-binary")
         return b""
@@ -509,6 +648,59 @@ class ApplyWorkflowTests(unittest.TestCase):
                 self.deployment.apply(self.state)
         self.assert_no_service_changes()
         self.assertIsNone(self.deployment.backup)
+
+    def test_measured_dump_at_allowance_succeeds_with_bounded_output(self):
+        self.state["measured_dump_bytes"] = 10
+        self.dump_bytes = b"x" * 20
+        self.deployment.apply(self.state)
+        self.assertEqual(self.output_limits, [("Back up PostgreSQL", 21)])
+        self.assertEqual((self.deployment.backup / "postgres.dump").read_bytes(), self.dump_bytes)
+        self.assertEqual([call[-1] for call in self.calls if "up" in call], ["sub2api", "openai-reauth-worker"])
+
+    def test_measured_dump_sentinel_size_is_rejected_and_retained(self):
+        self.state["measured_dump_bytes"] = 10
+        self.dump_bytes = b"x" * 21
+        with self.assertRaises(helper.DeploymentError):
+            self.deployment.apply(self.state)
+        self.assertEqual(self.output_limits, [("Back up PostgreSQL", 21)])
+        self.assert_no_service_changes()
+        self.assertEqual((self.deployment.backup / "postgres.dump").read_bytes(), self.dump_bytes)
+        self.assertFalse((self.deployment.backup / "data.tar.gz").exists())
+
+    def test_empty_measured_dump_is_rejected_and_retained(self):
+        self.state["measured_dump_bytes"] = 10
+        self.dump_bytes = b""
+        with self.assertRaises(helper.DeploymentError):
+            self.deployment.apply(self.state)
+        self.assertEqual(self.output_limits, [("Back up PostgreSQL", 21)])
+        self.assert_no_service_changes()
+        self.assertEqual((self.deployment.backup / "postgres.dump").stat().st_size, 0)
+        self.assertFalse((self.deployment.backup / "data.tar.gz").exists())
+
+    def assert_reserve_drop_stops_deployment(self, completed_file, next_file):
+        def remaining_space(_):
+            stage_complete = self.deployment.backup is not None and (self.deployment.backup / completed_file).exists()
+            return SimpleNamespace(free=helper.BACKUP_RESERVE_BYTES - 1 if stage_complete else 20 * 1024 ** 3)
+
+        with patch.object(helper.shutil, "disk_usage", side_effect=remaining_space):
+            with self.assertRaises(helper.DeploymentError):
+                self.deployment.apply(self.state)
+        self.assert_no_service_changes()
+        self.assertTrue((self.deployment.backup / completed_file).is_file())
+        self.assertEqual((self.deployment.backup / "postgres.dump").read_bytes(), self.dump_bytes)
+        self.assertEqual((self.root / ".env").read_bytes(), self.state["files"][".env"])
+        self.assertEqual((self.root / "docker-compose.yml").read_bytes(), self.state["files"]["docker-compose.yml"])
+        if next_file:
+            self.assertFalse((self.deployment.backup / next_file).exists())
+
+    def test_reserve_drop_after_database_dump_prevents_data_archive(self):
+        self.assert_reserve_drop_stops_deployment("postgres.dump", "data.tar.gz")
+
+    def test_reserve_drop_after_data_archive_prevents_binary_copy(self):
+        self.assert_reserve_drop_stops_deployment("data.tar.gz", "sub2api")
+
+    def test_reserve_drop_after_binary_copy_prevents_service_changes(self):
+        self.assert_reserve_drop_stops_deployment("sub2api", None)
 
     def test_invalid_offline_worker_configuration_does_not_recreate_api(self):
         self.fail_label = "Validate Worker configuration offline"
