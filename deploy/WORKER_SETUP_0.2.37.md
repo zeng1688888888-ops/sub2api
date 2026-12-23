@@ -13,6 +13,8 @@ python3 enable_credential_worker.py --apply
 
 默认只执行检查。`--check` 不创建备份、不下载文件、不拉取镜像、不重建容器。它只输出脱敏的检查结果。
 
+启动配置检查会按 Compose 规则处理 `command: null`、`entrypoint: null`（继承镜像默认值），并统一 Docker `User`、`WorkingDir` 的缺省字符串表示。显式空命令列表不作为默认值继承；实际启动配置不一致仍会停止，并仅报告字段名。若输出 `Preflight stopped; no deployment changes were made.`，表示失败发生在预检查阶段，尚未创建备份或修改部署。
+
 `--apply` 会再次检查，再准备镜像、数据库备份、应用数据与配置副本。备份包含 `/app/data` 下的专用凭据密钥；现有 `.env` 中的固定密钥随配置备份保留。数据库备份是 PostgreSQL 一致性快照，数据目录是单独的文件备份，二者不构成跨介质原子快照。执行期间应暂停手工修改部署配置、凭据密钥或更新主程序。
 
 随后脚本添加共享的 Worker 令牌，创建 `docker-compose.override.yml`，固定主程序镜像到 `0.2.37`，仅重新创建主程序并启动 Worker。PostgreSQL 和 Redis 继续使用原容器。主程序重建时会短暂中断请求。

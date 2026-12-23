@@ -75,6 +75,14 @@ def size_bytes(value):
     return int(match.group(1)) * (1024 ** ("kmgt".index(suffix[0]) + 1) if suffix else 1)
 
 
+def startup_value(config, key):
+    """Normalize only absent Docker string defaults, never command lists."""
+    value = config.get(key)
+    if key in ("User", "WorkingDir") and value is None:
+        return ""
+    return value
+
+
 def validate_runtime(base, api, image, root):
     """Reject configuration drift before recreating the existing API."""
     service = base["services"][API]
@@ -94,9 +102,15 @@ def validate_runtime(base, api, image, root):
     require(actual_env.get("DATA_DIR", "/app/data") == "/app/data", "Unexpected API DATA_DIR.")
     for compose_key, docker_key in (("entrypoint", "Entrypoint"), ("command", "Cmd"),
                                     ("working_dir", "WorkingDir"), ("user", "User")):
-        desired = service.get(compose_key, image["Config"].get(docker_key))
-        require(api["Config"].get(docker_key) == desired,
-                "API startup settings differ from Compose or image defaults.")
+        # Compose null inherits the image; an explicit empty command/entrypoint
+        # does not. Docker also inherits empty User/WorkingDir string settings.
+        desired = service.get(compose_key)
+        if docker_key == "Cmd" and desired is None and service.get("entrypoint") is not None:
+            raise DeploymentError("API startup setting Cmd with an explicit Compose Entrypoint needs manual review.")
+        if desired is None or (docker_key in ("User", "WorkingDir") and desired == ""):
+            desired = startup_value(image["Config"], docker_key)
+        require(startup_value(api["Config"], docker_key) == desired,
+                "API startup setting " + docker_key + " differs from Compose or image defaults (values withheld).")
     mounts = api.get("Mounts", [])
     require(len(mounts) == 1 and mounts[0].get("Type") == "bind"
             and mounts[0].get("Destination") == "/app/data"
@@ -358,8 +372,8 @@ class Deployment:
         require(env_dict(api_image["Config"].get("Env")) == env_dict(old_defaults.get("Env")),
                 "New image environment defaults differ; review before recreating the API.")
         for key in ("Entrypoint", "Cmd", "WorkingDir", "User"):
-            require(api_image["Config"].get(key) == old_defaults.get(key),
-                    "New image runtime defaults differ from the old image; review before recreating the API.")
+            require(startup_value(api_image["Config"], key) == startup_value(old_defaults, key),
+                    "New image runtime default " + key + " differs from the old image; review before recreating the API.")
         worker_image = self.json(["docker", "image", "inspect", WORKER_IMAGE], "Inspect Worker runtime")[0]
         def digest_ref(image, prefix):
             prefixes = [prefix] if prefix != "python" else ["python", "docker.io/library/python"]
@@ -452,8 +466,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     os.umask(0o077)
     deployment = Deployment(Path(args.directory))
+    preflight_passed = False
     try:
         state = deployment.preflight()
+        preflight_passed = True
         print("Preflight passed: API 0.2.37, existing Compose configuration, persistent data and database target verified.")
         if args.apply:
             deployment.apply(state)
@@ -463,9 +479,12 @@ def main(argv=None):
     except (DeploymentError, OSError, ValueError, KeyError, TypeError, tarfile.TarError) as error:
         message = str(error) if isinstance(error, DeploymentError) else "Local file or configuration validation failed."
         print("ERROR: " + message, file=sys.stderr)
-        if deployment.backup:
-            print("Preserved backup directory: " + str(deployment.backup), file=sys.stderr)
-        print("No automatic rollback was attempted. Preserve the backup/overlay and report this summary before retrying.", file=sys.stderr)
+        if not preflight_passed:
+            print("Preflight stopped; no deployment changes were made.", file=sys.stderr)
+        else:
+            if deployment.backup:
+                print("Preserved backup directory: " + str(deployment.backup), file=sys.stderr)
+            print("No automatic rollback was attempted. Preserve the backup/overlay and report this summary before retrying.", file=sys.stderr)
         return 1
 
 

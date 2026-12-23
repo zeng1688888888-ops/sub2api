@@ -101,6 +101,96 @@ class RuntimeValidationTests(unittest.TestCase):
         base, api, image = deployment_fixture()
         helper.validate_runtime(base, api, image, FIXTURE_ROOT)
 
+    def test_accepts_empty_runtime_user_when_image_user_is_unset(self):
+        for image_user in ("missing", None):
+            with self.subTest(image_user=image_user):
+                base, api, image = deployment_fixture()
+                if image_user == "missing":
+                    image["Config"].pop("User")
+                else:
+                    image["Config"]["User"] = None
+                api["Config"]["User"] = ""
+                helper.validate_runtime(base, api, image, FIXTURE_ROOT)
+
+    def test_accepts_site_null_startup_fields_and_unset_image_user(self):
+        for image_user in ("missing", None):
+            with self.subTest(image_user=image_user):
+                base, api, image = deployment_fixture()
+                base["services"]["sub2api"].update(entrypoint=None, command=None)
+                if image_user == "missing":
+                    image["Config"].pop("User")
+                else:
+                    image["Config"]["User"] = None
+                api["Config"]["User"] = ""
+                helper.validate_runtime(base, api, image, FIXTURE_ROOT)
+
+    def test_empty_compose_user_and_working_dir_inherit_nonempty_image_defaults(self):
+        for compose_value in (None, ""):
+            for compose_field, docker_field, value in (
+                ("user", "User", "10001:10001"),
+                ("working_dir", "WorkingDir", "/var/lib/sub2api"),
+            ):
+                with self.subTest(field=compose_field, compose_value=compose_value):
+                    base, api, image = deployment_fixture()
+                    base["services"]["sub2api"][compose_field] = compose_value
+                    image["Config"][docker_field] = value
+                    api["Config"][docker_field] = value
+                    helper.validate_runtime(base, api, image, FIXTURE_ROOT)
+
+    def test_explicit_empty_startup_lists_do_not_inherit_image_defaults(self):
+        for compose_field, docker_field in (("entrypoint", "Entrypoint"), ("command", "Cmd")):
+            with self.subTest(field=compose_field):
+                base, api, image = deployment_fixture()
+                base["services"]["sub2api"][compose_field] = []
+                # The container still uses the image default; explicit [] would
+                # clear it when recreated, so these configurations are not equal.
+                with self.assertRaises(helper.DeploymentError) as raised:
+                    helper.validate_runtime(base, api, image, FIXTURE_ROOT)
+                self.assertIn(docker_field.lower(), str(raised.exception).lower().replace("_", ""))
+
+    def test_custom_entrypoint_with_null_command_does_not_inherit_image_command(self):
+        base, api, image = deployment_fixture()
+        custom_entrypoint = ["/app/custom-entrypoint"]
+        base["services"]["sub2api"].update(entrypoint=custom_entrypoint, command=None)
+        api["Config"]["Entrypoint"] = custom_entrypoint
+        # A non-null Compose entrypoint changes how the image command applies.
+        # Accepting the unchanged image Cmd here would conceal a real change.
+        with self.assertRaises(helper.DeploymentError):
+            helper.validate_runtime(base, api, image, FIXTURE_ROOT)
+
+    def test_rejects_nonempty_runtime_user_when_image_user_is_unset(self):
+        for image_user in ("missing", None, ""):
+            with self.subTest(image_user=image_user):
+                base, api, image = deployment_fixture()
+                if image_user == "missing":
+                    image["Config"].pop("User")
+                else:
+                    image["Config"]["User"] = image_user
+                api["Config"]["User"] = TOKEN
+                with self.assertRaises(helper.DeploymentError) as raised:
+                    helper.validate_runtime(base, api, image, FIXTURE_ROOT)
+                self.assertIn("user", str(raised.exception).lower())
+                self.assertNotIn(TOKEN, str(raised.exception))
+
+    def test_startup_drift_reports_field_without_exposing_values(self):
+        changes = (
+            ("User", DATABASE_PASSWORD, TOKEN),
+            ("Cmd", ["/app/sub2api", DATABASE_PASSWORD], ["/app/sub2api", TOKEN]),
+            ("Entrypoint", ["/app/entrypoint", DATABASE_PASSWORD], ["/app/entrypoint", TOKEN]),
+            ("WorkingDir", "/app/" + DATABASE_PASSWORD, "/app/" + TOKEN),
+        )
+        for field, image_value, runtime_value in changes:
+            with self.subTest(field=field):
+                base, api, image = deployment_fixture()
+                image["Config"][field] = image_value
+                api["Config"][field] = runtime_value
+                with self.assertRaises(helper.DeploymentError) as raised:
+                    helper.validate_runtime(base, api, image, FIXTURE_ROOT)
+                message = str(raised.exception)
+                self.assertIn(field.lower(), message.lower().replace("_", ""))
+                self.assertNotIn(TOKEN, message)
+                self.assertNotIn(DATABASE_PASSWORD, message)
+
     def test_rejects_environment_drift_without_disclosing_secrets(self):
         base, api, image = deployment_fixture()
         base["services"]["sub2api"]["environment"]["DATABASE_PASSWORD"] = "changed-secret"
@@ -212,6 +302,11 @@ class CommandAndCliTests(unittest.TestCase):
         with patch.object(helper, "Deployment", return_value=deployment), redirect_stderr(output):
             self.assertEqual(helper.main(["--apply"]), 1)
         deployment.apply.assert_not_called()
+        message = output.getvalue().lower()
+        self.assertIn("preflight", message)
+        self.assertIn("no deployment changes", message)
+        self.assertNotIn("backup/overlay", message)
+        self.assertNotIn("preserved backup directory", message)
 
 
 class ReadOnlyPreflightTests(unittest.TestCase):
@@ -375,6 +470,22 @@ class ApplyWorkflowTests(unittest.TestCase):
         self.bad_version = True
         with self.assertRaises(helper.DeploymentError):
             self.deployment.apply(self.state)
+        self.assert_no_service_changes()
+        self.assertIsNone(self.deployment.backup)
+
+    def test_equivalent_unset_image_user_defaults_allow_apply(self):
+        self.state["old_image"]["Config"]["User"] = None
+        self.new_image["Config"]["User"] = ""
+        self.deployment.apply(self.state)
+        self.assertEqual([call[-1] for call in self.calls if "up" in call], ["sub2api", "openai-reauth-worker"])
+
+    def test_nonempty_new_image_user_stops_before_backup_or_recreation(self):
+        self.state["old_image"]["Config"]["User"] = None
+        self.new_image["Config"]["User"] = TOKEN
+        with self.assertRaises(helper.DeploymentError) as raised:
+            self.deployment.apply(self.state)
+        self.assertIn("user", str(raised.exception).lower())
+        self.assertNotIn(TOKEN, str(raised.exception))
         self.assert_no_service_changes()
         self.assertIsNone(self.deployment.backup)
 
