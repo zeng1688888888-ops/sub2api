@@ -116,3 +116,4 @@ jobs:
       - run: python -m unittest discover -s .github/release-tools -p 'test_release_*.py'
       - run: bash -n .github/release-tools/release-images.sh
       - run: python -m unittest discover -s tools -p 'test_check_pnpm_audit_exceptions.py'
+      - run: python -m unittest discover -s deploy/tests -p 'test_enable_credential_worker.py'
