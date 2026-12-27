@@ -372,6 +372,21 @@ describe('EditAccountModal', () => {
     wrapper.unmount()
   })
 
+  it('uses the same concurrency for egress capacity and saving when the input is cleared', async () => {
+    const account = { ...buildAccount(), concurrency: 8 }
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    checkMixedChannelRiskMock.mockReset().mockResolvedValue({ has_risk: false })
+    const wrapper = mountModal(account)
+    const editor = wrapper.getComponent({ name: 'AccountEgressPoolEditor' })
+    expect(editor.props('accountConcurrency')).toBe(8)
+    await wrapper.get('[data-testid="account-concurrency"]').setValue('')
+    expect(editor.props('accountConcurrency')).toBe(1)
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+    await flushPromises()
+    expect(updateAccountMock.mock.calls[0]?.[1]?.concurrency).toBe(1)
+    wrapper.unmount()
+  })
+
   it('uses the saved connection until the administrator changes the upstream', async () => {
     const account = buildAccount()
     account.notes = 'local notes'
