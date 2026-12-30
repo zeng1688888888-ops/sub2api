@@ -12,6 +12,7 @@ vi.mock('@/api/client', () => ({
 
 import {
   batchUpdateLimits,
+  updateBalance,
   bindUserAuthIdentity,
   type AdminBindAuthIdentityRequest,
   type AdminBoundAuthIdentity,
@@ -80,6 +81,14 @@ const batchRequestContractExact: Assert<
 const batchResponseContractExact: Assert<
   IsExact<BatchUpdateUserLimitsResponse, { affected: number }>
 > = true
+
+it('sends the idempotency key but no promotion flags with admin deposits', async () => {
+  post.mockResolvedValueOnce({ data: { id: 1 } })
+  await updateBalance(1, 10, 'add', 'credit', 'deposit-1-test')
+  expect(post).toHaveBeenCalledWith('/admin/users/1/balance',
+    { balance: 10, operation: 'add', notes: 'credit' },
+    { headers: { 'Idempotency-Key': 'deposit-1-test' } })
+})
 
 describe('admin users api auth identity binding', () => {
   beforeEach(() => {

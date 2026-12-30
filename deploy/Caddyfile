@@ -27,6 +27,9 @@ api.sub2api.com {
 	# =========================================================================
 	# 反向代理配置
 	# =========================================================================
+	# The signed QQ worker API is private. Browser /user/qq-binding stays public.
+	@privateQQ path /api/v1/bot /api/v1/bot/*
+	respond @privateQQ 404
 	reverse_proxy localhost:8080 {
 		# 健康检查
 		health_uri /health

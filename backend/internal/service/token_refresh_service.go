@@ -1023,7 +1023,9 @@ func (s *TokenRefreshService) refreshWithRetryWithRateGate(
 					}
 				}
 			} else {
-				setErr = s.accountRepo.SetError(ctx, account.ID, errorMsg)
+				var rejection *CredentialOperationError
+				requiresRelogin := errors.As(err, &rejection) && rejection.Code == "requires_relogin"
+				setErr = setAccountCredentialError(ctx, s.accountRepo, account, errorMsg, requiresRelogin)
 				persistentlyBlocked = setErr == nil
 			}
 			if setErr != nil {

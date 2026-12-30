@@ -12,6 +12,7 @@ import (
 	"time"
 
 	sqlmock "github.com/DATA-DOG/go-sqlmock"
+	"github.com/Wei-Shaw/sub2api/migrations"
 	"github.com/stretchr/testify/require"
 )
 
@@ -235,6 +236,60 @@ func TestEnsureAtlasBaselineAligned(t *testing.T) {
 		require.Contains(t, err.Error(), "insert atlas baseline")
 		require.NoError(t, mock.ExpectationsWereMet())
 	})
+}
+
+func TestApplyMigrationsFS_253WindowsLineEndings(t *testing.T) {
+	const name = "253_openai_credential_operations.sql"
+	file, err := migrations.FS.ReadFile(name)
+	require.NoError(t, err)
+	lf := strings.ReplaceAll(string(file), "\r\n", "\n")
+	crlf := strings.ReplaceAll(lf, "\n", "\r\n")
+	old, current := migrationChecksum(crlf), migrationChecksum(lf)
+	require.NotEqual(t, old, current)
+	require.True(t, isMigrationChecksumCompatible(name, current, old))
+	require.False(t, isMigrationChecksumCompatible("253_group_image_price_8k.sql", old, current))
+	changed := migrationChecksum(lf + "\nSELECT 1;")
+	require.False(t, isMigrationChecksumCompatible(name, old, changed))
+	require.False(t, isMigrationChecksumCompatible(name, changed, current))
+
+	// The runner must skip the already-applied SQL without rewriting the history row.
+	db, mock, err := sqlmock.New()
+	require.NoError(t, err)
+	defer func() { _ = db.Close() }()
+	prepareMigrationsBootstrapExpectations(mock)
+	mock.ExpectQuery(`SELECT checksum FROM schema_migrations WHERE filename = \$1`).
+		WithArgs(name).WillReturnRows(sqlmock.NewRows([]string{"checksum"}).AddRow(old))
+	mock.ExpectExec(`SELECT pg_advisory_unlock\(\$1\)`).WithArgs(migrationsAdvisoryLockID).
+		WillReturnResult(sqlmock.NewResult(0, 1))
+	require.NoError(t, applyMigrationsFS(t.Context(), db, fstest.MapFS{name: {Data: []byte(lf)}}))
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestApplyMigrationsFS_256WindowsPreview(t *testing.T) {
+	const name = "256_daily_checkin.sql"
+	file, err := migrations.FS.ReadFile(name)
+	require.NoError(t, err)
+	lf := string(file)
+	require.NotContains(t, lf, "\r")
+	const end = "ON CONFLICT (user_id, checked_on) DO NOTHING;"
+	preview := strings.Replace(lf, end+"\n", end+"\r\n", 1)
+	old, current := migrationChecksum(preview), migrationChecksum(lf)
+	require.NotEqual(t, old, current)
+	require.True(t, isMigrationChecksumCompatible(name, old, current))
+	require.False(t, isMigrationChecksumCompatible(name, old, migrationChecksum(lf+"\nSELECT 1;")))
+	require.False(t, isMigrationChecksumCompatible("257_daily_checkin_min_recharge.sql", old, current))
+
+	// An existing installation must not re-import streaks or rewrite its migration history.
+	db, mock, err := sqlmock.New()
+	require.NoError(t, err)
+	defer func() { _ = db.Close() }()
+	prepareMigrationsBootstrapExpectations(mock)
+	mock.ExpectQuery(`SELECT checksum FROM schema_migrations WHERE filename = \$1`).
+		WithArgs(name).WillReturnRows(sqlmock.NewRows([]string{"checksum"}).AddRow(old))
+	mock.ExpectExec(`SELECT pg_advisory_unlock\(\$1\)`).WithArgs(migrationsAdvisoryLockID).
+		WillReturnResult(sqlmock.NewResult(0, 1))
+	require.NoError(t, applyMigrationsFS(t.Context(), db, fstest.MapFS{name: {Data: file}}))
+	require.NoError(t, mock.ExpectationsWereMet())
 }
 
 func TestApplyMigrationsFS_ChecksumMismatchRejected(t *testing.T) {

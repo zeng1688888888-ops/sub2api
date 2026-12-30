@@ -56,6 +56,7 @@ var auditExtraAllowedKeys = map[string]struct{}{
 	"mcp_grant_id": {}, "mcp_tool": {},
 	"result": {}, "error_code": {}, "enabled": {}, "blocking_enabled": {},
 	"config_version": {}, "endpoint_count": {}, "scanner_count": {},
+	"period_id": {}, "inherit": {}, "boxes": {}, "reward_cents": {},
 	"all_groups": {}, "group_count": {}, "guard_endpoint_id": {},
 	"http_status": {}, "latency_ms": {}, "token_applied": {}, "retryable": {},
 	"event_id": {}, "requested_count": {}, "deleted_events": {}, "deleted_jobs": {},
@@ -111,6 +112,7 @@ func truncateAuditExtraString(value string, limit int) string {
 
 // auditSensitiveReads 需要审计的敏感 GET 读取（method+FullPath → 动作名）。
 var auditSensitiveReads = map[string]string{
+	"GET /api/v1/admin/stardrop/report":           "admin.stardrop.report",
 	"GET /api/v1/admin/accounts/data":             "admin.accounts.export",
 	"GET /api/v1/admin/proxies/data":              "admin.proxies.export",
 	"GET /api/v1/admin/redeem-codes/export":       "admin.redeem_codes.export",
@@ -157,6 +159,9 @@ var auditBodyOmittedRoutes = map[string]struct{}{
 	"PUT /api/v1/admin/account-ops/token-guard-v2/accounts/:id": {},
 	"POST /api/v1/auth/passkey/login/finish":                    {},
 	"POST /api/v1/user/passkeys/register/finish":                {},
+	"POST /api/v1/user/qq-binding":                              {},
+	"POST /api/v1/user/qq-binding/pairing":                      {},
+	"DELETE /api/v1/user/qq-binding/pairing":                    {},
 	"POST /api/v1/admin/accounts/import/codex-session":          {},
 	"PUT /api/v1/admin/accounts/:id/ollama-cloud-usage/session": {},
 	"PUT /api/v1/admin/prompt-audit/config":                     {},

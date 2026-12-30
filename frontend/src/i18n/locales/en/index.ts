@@ -5,6 +5,8 @@ import mcp from './mcp'
 import landing from './landing'
 import common from './common'
 import dashboard from './dashboard'
+import checkin from './checkin'
+import stardrop from './stardrop'
 import channelMonitorV2 from './channelMonitorV2'
 import batchImage from './batchImage'
 import admin from './admin'
@@ -18,6 +20,8 @@ export default {
   ...landing,
   ...common,
   ...dashboard,
+  checkin,
+  stardrop,
   ...channelMonitorV2,
   ...batchImage,
   admin,

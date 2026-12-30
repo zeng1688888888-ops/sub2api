@@ -516,6 +516,9 @@ const PluginIcon = {
   render: () => h(Icon, { name: 'cube' })
 }
 
+const CheckinIcon = { render: () => h(Icon, { name: 'calendar' }) }
+const QQClubIcon = { render: () => h(Icon, { name: 'chat' }) }
+
 const MCPIcon = {
   render: () => h(Icon, { name: 'mcp' })
 }
@@ -779,6 +782,10 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     { path: '/purchase', label: purchaseNavLabel.value, icon: RechargeSubscriptionIcon, hideInSimpleMode: true, featureFlag: flagPayment },
     { path: '/orders', label: t('nav.myOrders'), icon: OrderListIcon, hideInSimpleMode: true, featureFlag: flagPayment },
     { path: '/redeem', label: t('nav.redeem'), icon: GiftIcon, hideInSimpleMode: true },
+    { path: '/checkin', label: t('nav.checkin'), icon: CheckinIcon, featureFlag: () => withDashboard && !isAdmin.value },
+    { path: '/stardrop', label: t('stardrop.name'), icon: GiftIcon, featureFlag: () => withDashboard && !isAdmin.value },
+    { path: '/qq-binding', label: t('nav.qqBinding'), icon: QQClubIcon,
+      featureFlag: () => withDashboard && !isAdmin.value && appStore.cachedPublicSettings?.qq_club_enabled === true },
     { path: '/affiliate', label: t('nav.affiliate'), icon: UsersIcon, hideInSimpleMode: true, featureFlag: flagAffiliate },
     { path: '/profile', label: t('nav.profile'), icon: UserIcon, featureFlag: () => !props.horizontal },
     { path: '/settings/mcp', label: t('mcp.title'), icon: MCPIcon, featureFlag: flagMCP },
@@ -799,7 +806,18 @@ function finalizeNav(items: NavItem[]): NavItem[] {
 }
 
 // User navigation items (for regular users)
-const userNavItems = computed((): NavItem[] => finalizeNav(buildSelfNavItems(true)))
+const userNavItems = computed((): NavItem[] => {
+  const items = finalizeNav(buildSelfNavItems(true))
+  if (skin.value === 'bolt') {
+    // Swap only visible entries so disabling either feature leaves the other in place.
+    const qq = items.findIndex(item => item.path === '/qq-binding')
+    const subscriptions = items.findIndex(item => item.path === '/subscriptions')
+    if (qq !== -1 && subscriptions !== -1) {
+      [items[qq], items[subscriptions]] = [items[subscriptions], items[qq]]
+    }
+  }
+  return items
+})
 const sections = computed(() => {
   const items = userNavItems.value
   if (!pixel.value) return [{ title: '', items }]
@@ -877,6 +895,8 @@ const adminNavItems = computed((): NavItem[] => {
       ],
     },
     { path: '/admin/redeem', label: t('nav.redeemCodes'), icon: TicketIcon, hideInSimpleMode: true },
+    { path: '/admin/checkin', label: t('nav.checkinManagement'), icon: CheckinIcon },
+    { path: '/admin/stardrop', label: t('stardrop.admin'), icon: GiftIcon },
     { path: '/admin/promo-codes', label: t('nav.promoCodes'), icon: GiftIcon, hideInSimpleMode: true },
     {
       path: '/admin/affiliates',

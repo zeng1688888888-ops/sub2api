@@ -224,3 +224,33 @@ func TestAuditRecordsEveryMCPOAuthReadWithGrant(t *testing.T) {
 	require.Equal(t, "grant-1", logs[0].Extra["mcp_grant_id"])
 	require.Equal(t, "admin_list_users", logs[0].Extra["mcp_tool"])
 }
+
+func TestQQClubBindingOmitsAuditBody(t *testing.T) {
+	repository := &auditCaptureRepository{}
+	audit := service.NewAuditLogService(repository, nil)
+	audit.Start()
+	router := gin.New()
+	router.Use(func(c *gin.Context) {
+		c.Set(string(ContextKeyUser), AuthSubject{UserID: 77})
+		c.Set(string(ContextKeyUserRole), service.RoleUser)
+		c.Next()
+	}, gin.HandlerFunc(NewAuditLogMiddleware(audit)))
+	const path = "/api/v1/user/qq-binding"
+	for _, tc := range []struct{ method, route, body string }{
+		{http.MethodPost, path, `{"qq":"3200001","code":"ABCDEF234567"}`},
+		{http.MethodPost, path + "/pairing", `{"replace":true}`},
+		{http.MethodDelete, path + "/pairing", `{"id":"ABCDEFGHIJKLMNOPQRSTUVWX"}`},
+	} {
+		router.Handle(tc.method, tc.route, func(c *gin.Context) { c.Status(http.StatusOK) })
+		req := httptest.NewRequest(tc.method, tc.route, bytes.NewBufferString(tc.body))
+		req.Header.Set("Content-Type", "application/json")
+		router.ServeHTTP(httptest.NewRecorder(), req)
+	}
+	audit.Stop()
+	repository.mu.Lock()
+	defer repository.mu.Unlock()
+	require.Len(t, repository.logs, 3)
+	for _, entry := range repository.logs {
+		require.Equal(t, "<credential-bearing body omitted>", entry.RequestBody)
+	}
+}

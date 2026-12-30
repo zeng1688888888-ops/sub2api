@@ -1,0 +1,7 @@
+# Optional WEBSITE overlay only. No QQ service, shared network, mount or dependency.
+# Missing credentials leave the website running without the integration.
+services:
+  sub2api:
+    env_file:
+      - path: ${VELORA_QQ_DIR:-/srv/velora-qq}/site.env
+        required: false

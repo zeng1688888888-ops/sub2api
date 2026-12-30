@@ -73,6 +73,7 @@ type Config struct {
 	Log                     LogConfig                     `mapstructure:"log"`
 	CORS                    CORSConfig                    `mapstructure:"cors"`
 	MCP                     MCPConfig                     `mapstructure:"mcp"`
+	QQClub                  QQClubConfig                  `mapstructure:"qq_club"`
 	Security                SecurityConfig                `mapstructure:"security"`
 	Billing                 BillingConfig                 `mapstructure:"billing"`
 	Turnstile               TurnstileConfig               `mapstructure:"turnstile"`
@@ -2016,6 +2017,12 @@ func load(allowMissingJWTSecret bool) (*Config, error) {
 	if err := viper.Unmarshal(&cfg); err != nil {
 		return nil, fmt.Errorf("unmarshal config error: %w", err)
 	}
+	// QQ is optional. Fail closed for the entire integration, not for the API
+	// gateway. Never include the group, bot ID or key in the warning.
+	if cfg.QQClub.Validate() != nil {
+		slog.Warn("invalid qq_club configuration, disabling QQ routes and binding UI")
+		cfg.QQClub = QQClubConfig{}
+	}
 	if trustedProxiesEnvConfigured {
 		cfg.Server.TrustedProxies = normalizeStringSlice(strings.Split(trustedProxiesEnv, ","))
 	}
@@ -2251,6 +2258,9 @@ func setDefaults() {
 	viper.SetDefault("cors.allowed_origins", []string{})
 	viper.SetDefault("cors.allow_credentials", true)
 	viper.SetDefault("mcp.public_url", "")
+	viper.SetDefault("qq_club.group_id", "")
+	viper.SetDefault("qq_club.bot_id", "")
+	viper.SetDefault("qq_club.bot_secret", "")
 
 	// WebAuthn / Passkeys are opt-in because every deployment must explicitly
 	// declare its relying-party domain and trusted browser origins.
@@ -3060,6 +3070,9 @@ func (c *Config) Validate() error {
 		return fmt.Errorf("gemini.oauth.client_id and gemini.oauth.client_secret must be both set or both empty")
 	}
 
+	if err := c.QQClub.Validate(); err != nil {
+		return err
+	}
 	if err := c.MCP.Validate(); err != nil {
 		return err
 	}

@@ -134,6 +134,7 @@
                 </h3>
                 <div :class="bolt ? 'result-details' : 'mt-2 text-sm text-emerald-700 dark:text-emerald-400'">
                   <p>{{ redeemResult.message }}</p>
+                  <RouterLink v-if="showBoxes" class="font-semibold underline" to="/stardrop">{{ t('stardrop.myBoxes') }} →</RouterLink>
                   <div :class="bolt ? 'contents' : 'mt-3 space-y-1'">
                     <p v-if="redeemResult.type === 'balance'" class="font-medium">
                       {{ t('redeem.added') }}: ${{ redeemResult.value.toFixed(2) }}
@@ -213,6 +214,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useAppStore } from '@/stores/app'
 import { useSubscriptionStore } from '@/stores/subscriptions'
 import { redeemAPI, authAPI, type RedeemHistoryItem } from '@/api'
+import { wallet } from '@/api/stardrop'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import Icon from '@/components/icons/Icon.vue'
 import BoltRedeemBalance from '@/components/user/redeem/BoltRedeemBalance.vue'
@@ -245,6 +247,7 @@ const redeemResult = ref<{
   validity_days?: number
 } | null>(null)
 const errorMessage = ref('')
+const showBoxes = ref(false)
 const showSuccessButton = computed(() =>
   bolt.value && !!redeemResult.value && !submitting.value && !redeemCode.value
 )
@@ -295,11 +298,18 @@ const handleRedeem = async () => {
   submitting.value = true
   errorMessage.value = ''
   redeemResult.value = null
+  showBoxes.value = false
 
   try {
     const result = await redeemAPI.redeem(redeemCode.value.trim())
 
     redeemResult.value = result
+    if (result.type === 'balance' && result.value > 0 && !authStore.isAdmin) {
+      // Never delay redemption or change its success state for a promotion.
+      void wallet().then(w => {
+        showBoxes.value = w.pending || w.boxes.some(b => !b.opened_at) || (w.enabled && Number(w.progress) > 0)
+      }).catch(() => undefined)
+    }
 
     // Refresh user data to get updated balance/concurrency
     try {

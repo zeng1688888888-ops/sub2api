@@ -34,16 +34,6 @@
         <Icon name="chevronDown" size="xs" class="hidden sm:block" />
       </button>
     </template>
-    <template v-if="skin === 'bolt'" #action>
-      <router-link
-        class="btn btn-primary shrink-0 gap-1"
-        to="/keys?create=1"
-        :title="t('dashboard.createApiKey')"
-        :aria-label="t('dashboard.createApiKey')"
-      >
-        <Icon name="plus" size="sm" /><span>{{ t('dashboard.createApiKey') }}</span>
-      </router-link>
-    </template>
     <div :class="skin === 'classic' ? 'space-y-6' : ['user-dashboard', skin === 'bolt' ? 'bolt-dashboard' : 'space-y-5']">
       <div v-if="loading && !stats" class="flex items-center justify-center py-12">
         <LoadingSpinner />

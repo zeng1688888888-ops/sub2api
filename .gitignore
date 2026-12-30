@@ -170,4 +170,4 @@ issues/
 
 !docs/openai-auto-login.md
 
-tools/__pycache__/
+__pycache__/

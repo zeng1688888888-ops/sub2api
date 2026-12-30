@@ -1,0 +1,5 @@
+{
+  "checkin": {"type": "bool", "description": "仅离线演示：记录群活跃。联网时签到由网站管理端统一控制。", "default": true},
+  "invites": {"type": "bool", "description": "私聊邀请链接和返利摘要（离线时仅给站内入口）", "default": true},
+  "balance": {"type": "bool", "description": "私聊余额查询（离线时仅给站内入口）", "default": true}
+}

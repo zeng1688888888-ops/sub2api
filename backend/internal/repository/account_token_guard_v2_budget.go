@@ -121,7 +121,8 @@ func (r *accountTokenGuardV2Repository) CreateAutomaticRelogin(ctx context.Conte
 	}
 	until := now.Add(time.Duration(rules.ReloginCooldownSeconds) * time.Second)
 	_, err = tx.ExecContext(ctx, `UPDATE account_token_guard_v2_accounts
-        SET last_reauth_at=$2,cooldown_until=GREATEST(cooldown_until,$3::timestamptz),updated_at=NOW() WHERE account_id=$1`, id, now, until)
+        SET last_reauth_at=$2,cooldown_until=GREATEST(cooldown_until,$3::timestamptz),
+            last_automatic_task_id=$4,updated_at=NOW() WHERE account_id=$1`, id, now, until, task.ID)
 	if err != nil {
 		return nil, err
 	}

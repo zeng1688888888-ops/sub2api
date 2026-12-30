@@ -145,8 +145,8 @@ describe('admin RedeemView batch update', () => {
     getAllGroups.mockResolvedValue([])
   })
 
-  it('submits only checked fields for selected redeem codes', async () => {
-    const wrapper = mount(RedeemView, {
+  function mountRedeemView() {
+    return mount(RedeemView, {
       attachTo: document.body,
       global: {
         stubs: {
@@ -165,7 +165,22 @@ describe('admin RedeemView batch update', () => {
         }
       }
     })
+  }
 
+  it('leaves promotion eligibility to campaign settings, not code generation or selection', async () => {
+    const wrapper = mountRedeemView()
+    await flushPromises()
+    await wrapper.findAll('[data-test="select-code"]')[0].setValue(true)
+    expect(wrapper.text()).not.toContain('stardrop.')
+    const generate = wrapper.findAll('button').find(b => b.text() === 'admin.redeem.generateCodes')
+    await generate!.trigger('click')
+    expect(wrapper.text()).toContain('admin.redeem.generateCodesTitle')
+    expect(wrapper.get('form').find('input[type="checkbox"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('submits only checked fields for selected redeem codes', async () => {
+    const wrapper = mountRedeemView()
     await flushPromises()
     await wrapper.findAll('[data-test="select-code"]')[0].setValue(true)
     await wrapper.get('[data-test="batch-update-open"]').trigger('click')

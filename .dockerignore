@@ -30,6 +30,11 @@ Thumbs.db
 # Build artifacts
 dist/
 build/
+output/
+backend/internal/web/dist/
+# QQ runs independently. Its clients, startup scripts and bridge examples are not site assets.
+/deploy/astrbot/
+/start-qq-*.cmd
 
 # Node modules (will be installed in container)
 frontend/node_modules/
@@ -48,6 +53,10 @@ coverage/
 .env
 .env.*
 !.env.example
+frontend/.env
+frontend/.env.*
+backend/.env
+backend/.env.*
 
 # 本地闭源插件目录可能包含发布签名私钥，绝不能进入 Docker 构建上下文。
 /plugins/
@@ -55,6 +64,12 @@ coverage/
 # Local config
 config.yaml
 config.local.yaml
+backend/config.yaml
+backend/config.local.yaml
+backend/.installed
+backend/data/
+backend/logs/
+backend/plugins/
 
 # Logs
 *.log

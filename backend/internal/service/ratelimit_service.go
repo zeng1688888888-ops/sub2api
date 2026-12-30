@@ -466,7 +466,7 @@ func (s *RateLimitService) HandleUpstreamError(ctx context.Context, account *Acc
 			if upstreamMsg != "" {
 				msg = "Token revoked (401): " + upstreamMsg
 			}
-			s.handleAuthError(ctx, authAccount, msg)
+			s.handleCredentialError(ctx, authAccount, msg, true)
 			shouldDisable = true
 			break
 		}
@@ -476,7 +476,7 @@ func (s *RateLimitService) HandleUpstreamError(ctx context.Context, account *Acc
 			if upstreamMsg != "" {
 				msg = "Unauthorized (401): " + upstreamMsg
 			}
-			s.handleAuthError(ctx, authAccount, msg)
+			s.handleCredentialError(ctx, authAccount, msg, true)
 			shouldDisable = true
 			break
 		}
@@ -495,7 +495,7 @@ func (s *RateLimitService) HandleUpstreamError(ctx context.Context, account *Acc
 				if upstreamMsg != "" {
 					msg = "OAuth 401 (no refresh_token): " + upstreamMsg
 				}
-				s.handleAuthError(ctx, authAccount, msg)
+				s.handleCredentialError(ctx, authAccount, msg, true)
 				shouldDisable = true
 				break
 			}
@@ -978,8 +978,12 @@ func (s *RateLimitService) GeminiCooldown(ctx context.Context, account *Account)
 
 // handleAuthError 处理认证类错误(401/403)，停止账号调度
 func (s *RateLimitService) handleAuthError(ctx context.Context, account *Account, errorMsg string) {
+	s.handleCredentialError(ctx, account, errorMsg, false)
+}
+
+func (s *RateLimitService) handleCredentialError(ctx context.Context, account *Account, errorMsg string, requiresRelogin bool) {
 	s.notifyAccountSchedulingBlocked(account, time.Time{}, "auth_error")
-	if err := s.accountRepo.SetError(ctx, account.ID, errorMsg); err != nil {
+	if err := setAccountCredentialError(ctx, s.accountRepo, account, errorMsg, requiresRelogin); err != nil {
 		slog.Warn("account_set_error_failed", "account_id", account.ID, "error", err)
 		return
 	}

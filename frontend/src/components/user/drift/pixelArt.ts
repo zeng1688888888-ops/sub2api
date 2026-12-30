@@ -47,6 +47,8 @@ export const navArt: Record<string, string> = {
   '/orders': orders,
   '/purchase': bag,
   '/affiliate': invite,
+  '/checkin': star,
+  '/qq-binding': robot,
   '/available-channels': catalog,
   '/batch-image': images,
   '/settings/mcp': mcp,

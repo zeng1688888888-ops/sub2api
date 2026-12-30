@@ -128,6 +128,13 @@ func registerRoutes(
 	// 注册各模块路由
 	routes.RegisterAuthRoutes(v1, h, jwtAuth, auditLog, redisClient, settingService, panelRateLimiter)
 	routes.RegisterUserRoutes(v1, h, jwtAuth, auditLog, settingService, panelRateLimiter)
+	routes.RegisterCheckinRoutes(v1, h.Checkin, jwtAuth, auditLog, settingService, panelRateLimiter)
+	if h.Stardrop != nil {
+		rewards := v1.Group("/user/stardrop", gin.HandlerFunc(jwtAuth), middleware2.BackendModeUserGuard(settingService), panelRateLimiter.Global(), gin.HandlerFunc(auditLog))
+		rewards.GET("", h.Stardrop.Wallet)
+		rewards.POST("/open", panelRateLimiter.Heavy(), h.Stardrop.Open)
+	}
+	routes.RegisterQQClubRoutes(v1, h.QQClub, jwtAuth, auditLog, stepUpAuth, settingService, panelRateLimiter)
 	routes.RegisterModelPlazaRoutes(v1, h, optionalJWTAuth, settingService, panelRateLimiter)
 	routes.RegisterAdminRoutes(v1, h, adminAuth, auditLog, stepUpAuth, settingService, panelRateLimiter)
 	routes.RegisterMCPRoutes(v1, h, auditLog, stepUpAuth, settingService, panelRateLimiter, cfg.CORS.AllowedOrigins, redisClient)

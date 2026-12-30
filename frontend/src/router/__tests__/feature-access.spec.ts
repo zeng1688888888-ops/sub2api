@@ -23,6 +23,7 @@ const appStore = vi.hoisted(() => ({
   backendModeEnabled: false,
   publicSettingsLoaded: false,
   cachedPublicSettings: null as null | {
+    qq_club_enabled?: boolean
     payment_enabled?: boolean
     risk_control_enabled?: boolean
     subscription_enabled?: boolean
@@ -86,7 +87,7 @@ function createDeferred<T>() {
   return { promise, resolve }
 }
 
-function runGuard(meta: Record<string, unknown>, path: string) {
+function runGuard(meta: Record<string, unknown>, path: string, name = 'FeatureRoute') {
   if (!routerHarness.guard) {
     throw new Error('router guard was not registered')
   }
@@ -96,7 +97,7 @@ function runGuard(meta: Record<string, unknown>, path: string) {
     {
       path,
       fullPath: path,
-      name: 'FeatureRoute',
+      name,
       params: {},
       meta: { requiresAuth: true, ...meta },
     },
@@ -118,6 +119,37 @@ describe('feature route guard', () => {
     appStore.publicSettingsLoaded = false
     appStore.cachedPublicSettings = null
     appStore.fetchPublicSettings.mockReset()
+  })
+
+  it.each([
+    { enabled: true, admin: false, redirect: null },
+    { enabled: false, admin: false, redirect: '/dashboard' },
+    { enabled: undefined, admin: false, redirect: '/dashboard' },
+    { enabled: true, admin: true, redirect: '/admin/dashboard' },
+  ])('only opens QQ binding for ordinary users when enabled: %o', async ({ enabled, admin, redirect }) => {
+    authStore.isAdmin = admin
+    appStore.fetchPublicSettings.mockImplementation(async () => {
+      appStore.cachedPublicSettings = { qq_club_enabled: enabled }
+      appStore.publicSettingsLoaded = true
+    })
+    const { navigation, next } = runGuard({}, '/qq-binding', 'QQBinding')
+    await navigation
+    expect(next).toHaveBeenCalledOnce()
+    if (redirect) expect(next).toHaveBeenCalledWith(redirect)
+    else expect(next).toHaveBeenCalledWith()
+  })
+
+  it('keeps the check-in page reachable without QQ and routes staff to management', async () => {
+    const user = runGuard({}, '/checkin', 'Checkin')
+    await user.navigation
+    expect(user.next).toHaveBeenCalledWith()
+    const denied = runGuard({ requiresAdmin: true }, '/admin/checkin', 'AdminCheckin')
+    await denied.navigation
+    expect(denied.next).toHaveBeenCalledWith('/dashboard')
+    authStore.isAdmin = true
+    const staff = runGuard({}, '/checkin', 'Checkin')
+    await staff.navigation
+    expect(staff.next).toHaveBeenCalledWith('/admin/checkin')
   })
 
   it('waits for the first public-settings request before deciding payment access', async () => {

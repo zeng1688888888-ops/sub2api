@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 105">
+  <defs><linearGradient id="vl-gilt" x2=".32" y2="1"><stop stop-color="#fff9bd"/><stop offset=".28" stop-color="#ffda50"/><stop offset=".72" stop-color="#ffb428"/><stop offset="1" stop-color="#ffdc43"/></linearGradient></defs>
+  <g transform="rotate(-6 56 53) translate(6 5)">
+  <g stroke="#231b2e" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.7">
+      <path d="M8 45Q7 14 29 14H70Q92 14 92 45Z" fill="#a677ff"/>
+      <path d="M12 46H88V78Q88 84 83 84H17Q12 84 12 78Z" fill="#8150e9"/>
+      <path d="M14 75H86V81H14Z" fill="#532894" stroke="none"/>
+      <path d="M28 14H39Q29 22 29 43H19Q19 24 28 14ZM72 14H61Q71 22 71 43H81Q81 24 72 14ZM19 50H29V84H19ZM71 50H81V84H71Z" fill="url(#vl-gilt)" stroke-width="3.1"/>
+      <rect x="7" y="41" width="86" height="12" rx="3" fill="url(#vl-gilt)"/>
+      <rect x="37" y="39" width="26" height="25" rx="7" fill="#ffdc54"/>
+      <path d="M50 46V56" stroke-width="5"/><circle cx="50" cy="49" r="2.7" fill="#231b2e"/>
+      <path d="M40 23H52M60 23H61M15 46H28" stroke="white" stroke-width="3.8"/>
+    </g>
+  </g>
+</svg>

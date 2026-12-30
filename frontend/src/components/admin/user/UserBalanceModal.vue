@@ -37,7 +37,14 @@ const props = defineProps<{ show: boolean, user: AdminUser | null, operation: 'a
 const emit = defineEmits(['close', 'success']); const { t } = useI18n(); const appStore = useAppStore()
 
 const submitting = ref(false); const form = reactive({ amount: 0, notes: '' })
-watch(() => props.show, (v) => { if(v) { form.amount = 0; form.notes = '' } })
+let depositKey = ''
+watch([() => props.show, () => props.operation, () => props.user?.id], () => {
+  form.amount = 0
+  form.notes = ''
+  depositKey = ''
+})
+// Retrying the same unconfirmed deposit must not credit the user twice.
+watch(form, () => { depositKey = '' })
 
 // 格式化余额：显示完整精度，去除尾部多余的0
 const formatBalance = (value: number) => {
@@ -65,7 +72,7 @@ const calculateNewBalance = () => {
   return Math.abs(result) < 1e-10 ? 0 : result
 }
 const handleBalanceSubmit = async () => {
-  if (!props.user) return
+  if (!props.user || submitting.value) return
   if (!form.amount || form.amount <= 0) {
     appStore.showError(t('admin.users.amountRequired'))
     return
@@ -77,7 +84,12 @@ const handleBalanceSubmit = async () => {
   }
   submitting.value = true
   try {
-    await adminAPI.users.updateBalance(props.user.id, form.amount, props.operation, form.notes)
+    if (props.operation === 'add') {
+      depositKey ||= `deposit-${props.user.id}-${globalThis.crypto?.randomUUID?.() ?? Date.now()}`
+      await adminAPI.users.updateBalance(props.user.id, form.amount, props.operation, form.notes, depositKey)
+    } else {
+      await adminAPI.users.updateBalance(props.user.id, form.amount, props.operation, form.notes)
+    }
     appStore.showSuccess(t('common.success')); emit('success'); emit('close')
   } catch (e: any) {
     console.error('Failed to update balance:', e)

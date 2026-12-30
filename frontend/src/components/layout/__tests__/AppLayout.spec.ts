@@ -95,6 +95,29 @@ describe('dashboard header', () => {
     wrapper.unmount()
   })
 
+  it('swaps QQ binding and subscriptions only in the Bolt user navigation', async () => {
+    const wrapper = await mountLayout(false)
+    const app = useAppStore()
+    const paths = () => wrapper.findAll('nav a').map(link => link.attributes('href'))
+      .filter(path => ['/keys', '/subscriptions', '/redeem', '/checkin', '/stardrop', '/qq-binding'].includes(path))
+    app.$patch({ cachedPublicSettings: { qq_club_enabled: true, subscription_enabled: true } })
+    for (const theme of ['bolt', 'drift', 'classic'] as const) {
+      selectSkin(theme)
+      for (const wide of [true, false]) {
+        desktop.value = wide
+        await nextTick()
+        expect(paths()).toEqual(theme === 'bolt'
+          ? ['/keys', '/qq-binding', '/redeem', '/checkin', '/stardrop', '/subscriptions']
+          : ['/keys', '/subscriptions', '/redeem', '/checkin', '/stardrop', '/qq-binding'])
+      }
+    }
+    selectSkin('bolt')
+    app.$patch({ cachedPublicSettings: { qq_club_enabled: false } })
+    await nextTick()
+    expect(paths()).toEqual(['/keys', '/subscriptions', '/redeem', '/checkin', '/stardrop'])
+    wrapper.unmount()
+  })
+
   it('keeps the configured user destinations, icons and order across theme and viewport changes', async () => {
     const wrapper = await mountLayout(false)
     const app = useAppStore()

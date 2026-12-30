@@ -253,6 +253,36 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/stardrop',
+    name: 'Stardrop',
+    component: () => import('@/views/user/StardropView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: false, title: 'Stardrop', titleKey: 'stardrop.name' }
+  },
+  {
+    path: '/checkin',
+    name: 'Checkin',
+    component: () => import('@/views/user/CheckinView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: false,
+      title: 'Daily Check-in',
+      titleKey: 'nav.checkin',
+      descriptionKey: 'checkin.description'
+    }
+  },
+  {
+    path: '/qq-binding',
+    name: 'QQBinding',
+    component: () => import('@/views/user/QQBindingView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: false,
+      title: 'QQ Binding',
+      titleKey: 'nav.qqBinding',
+      descriptionKey: 'qqClub.description'
+    }
+  },
+  {
     path: '/affiliate',
     name: 'Affiliate',
     component: () => import('@/views/user/AffiliateView.vue'),
@@ -671,6 +701,24 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/admin/stardrop',
+    name: 'AdminStardrop',
+    component: () => import('@/views/admin/StardropView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, title: 'Stardrop', titleKey: 'stardrop.admin' }
+  },
+  {
+    path: '/admin/checkin',
+    name: 'AdminCheckin',
+    component: () => import('@/views/admin/CheckinView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'Check-in Settings',
+      titleKey: 'nav.checkinManagement',
+      descriptionKey: 'checkin.adminDescription'
+    }
+  },
+  {
     path: '/admin/affiliates',
     redirect: '/admin/affiliates/invites'
   },
@@ -918,6 +966,16 @@ router.beforeEach(async (to, _from, next) => {
     return
   }
 
+  if (to.name === 'Stardrop' && authStore.isAdmin) {
+    next('/admin/stardrop')
+    return
+  }
+
+  if (to.name === 'Checkin' && authStore.isAdmin) {
+    next('/admin/checkin')
+    return
+  }
+
   // Check admin requirement
   if (requiresAdmin && !authStore.isAdmin) {
     // User is authenticated but not admin, redirect to user dashboard
@@ -943,12 +1001,17 @@ router.beforeEach(async (to, _from, next) => {
   // 公共设置可能尚未加载（App.vue 的 onMounted 异步拉取晚于首次导航，且纯静态部署
   // 无 __APP_CONFIG__ 注入）。此时 cachedPublicSettings 为空会把 payment/risk_control
   // 误判为“未启用”而错误拦截，故这里先确保设置加载完成。
-  if ((to.meta.requiresPayment || to.meta.requiresRiskControl || to.meta.requiresSubscription) && !appStore.publicSettingsLoaded) {
+  if ((to.name === 'QQBinding' || to.meta.requiresPayment || to.meta.requiresRiskControl || to.meta.requiresSubscription) && !appStore.publicSettingsLoaded) {
     try {
       await appStore.fetchPublicSettings()
     } catch (error) {
       console.warn('Failed to load public settings in route guard', error)
     }
+  }
+
+  if (to.name === 'QQBinding' && (authStore.isAdmin || appStore.cachedPublicSettings?.qq_club_enabled !== true)) {
+    next(authStore.isAdmin ? '/admin/dashboard' : '/dashboard')
+    return
   }
 
   // Only an explicit value from successfully loaded settings can disable a route.

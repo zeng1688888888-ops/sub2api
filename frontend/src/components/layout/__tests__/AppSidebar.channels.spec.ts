@@ -71,6 +71,33 @@ describe('channel navigation', () => {
     expect(links().includes('/admin/channels/monitor')).toBe(isAdmin)
   })
 
+  it('keeps website check-in independent of QQ and separates the admin entry', async () => {
+    const links = renderLinks()
+    expect(links()).toContain('/admin/checkin')
+    expect(links()).toContain('/admin/stardrop')
+    expect(links()).not.toContain('/stardrop')
+    expect(links()).not.toContain('/checkin')
+    auth.isAdmin = false
+    await nextTick()
+    expect(links()).toContain('/checkin')
+    expect(links()).toContain('/stardrop')
+    expect(links()).not.toContain('/admin/stardrop')
+    expect(links()).not.toContain('/admin/checkin')
+  })
+
+  it('keeps QQ binding opt-in and out of both admin menus', async () => {
+    auth.isAdmin = false
+    auth.isSimpleMode = false
+    const links = renderLinks()
+    expect(links()).not.toContain('/qq-binding')
+    Object.assign(app.cachedPublicSettings, { qq_club_enabled: true })
+    await nextTick()
+    expect(links().filter((path) => path === '/qq-binding')).toHaveLength(1)
+    auth.isAdmin = true
+    await nextTick()
+    expect(links()).not.toContain('/qq-binding')
+  })
+
   it('keeps one copy of each link in the full admin sidebar', () => {
     auth.isSimpleMode = false
     const links = renderLinks()

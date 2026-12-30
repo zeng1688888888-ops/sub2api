@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 105">
+  <defs><path id="vl-spark" d="M20 0C23 15 25 17 40 20 25 23 23 25 20 40 17 25 15 23 0 20 15 17 17 15 20 0Z" stroke-linejoin="round"/>
+  <symbol id="vl-glow" viewBox="0 0 112 110">
+    <g stroke="#251b2c" stroke-linejoin="round" stroke-width="2.8">
+      <use href="#vl-spark" transform="translate(5 31) scale(.47)" fill="#fff6a2" stroke-width="5.4"/>
+      <use href="#vl-spark" transform="translate(84 8) scale(.58)" fill="#ffde43" stroke-width="4.4"/>
+      <use href="#vl-spark" transform="translate(89 67) scale(.42)" fill="#fff9ed" stroke-width="6"/>
+    </g>
+  </symbol></defs>
+  <g transform="rotate(7 56 53) translate(6 5)">
+  <g stroke="#231b2e" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.8">
+      <path d="M49 32Q19 33 19 18C20-3 43 7 49 32Z M49 32Q81 33 81 16C76-5 54 8 49 32Z" fill="#ff7766"/>
+      <path d="M31 19Q40 19 46 30M69 18Q60 18 53 29" fill="none" stroke-width="3"/>
+      <rect x="15" y="39" width="70" height="46" rx="5" fill="#ffd452"/>
+      <path d="M16 49H84V58H16Z M17 77H81V49H84V81Q84 83 81 83H17Z" fill="#420064" opacity=".24" stroke="none"/>
+      <rect x="10" y="28" width="80" height="22" rx="5" fill="#ffd452"/>
+      <path d="M13 44H88V47H13Z" fill="#70064b" opacity=".22" stroke="none"/>
+      <path d="M40 28H59V50H40ZM42 50H57V85H42Z" fill="#ff7766"/>
+      <path d="M17 35H31M23 59V69M46 35V40M70 35H77" stroke="#fff" stroke-width="4" opacity=".88"/>
+    </g>
+  </g>
+  <use href="#vl-glow" width="112" height="105"/>
+</svg>

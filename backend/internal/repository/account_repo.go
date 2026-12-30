@@ -92,16 +92,18 @@ func ensureCodexFingerprintSeedSQL(extraExpr string) string {
 		"ELSE " + extraExpr + " END"
 }
 
-func stripCodexFingerprintSeedFromExtraUpdate(extra map[string]any) map[string]any {
+func stripManagedAccountExtraUpdates(extra map[string]any) map[string]any {
 	if extra == nil {
 		return nil
 	}
-	if _, exists := extra["codex_fingerprint_seed"]; !exists {
+	_, hasSeed := extra["codex_fingerprint_seed"]
+	_, hasRecovery := extra[service.OpenAIAuthRecoveryExtraKey]
+	if !hasSeed && !hasRecovery {
 		return extra
 	}
 	stripped := make(map[string]any, len(extra)-1)
 	for key, value := range extra {
-		if key == "codex_fingerprint_seed" {
+		if key == "codex_fingerprint_seed" || key == service.OpenAIAuthRecoveryExtraKey {
 			continue
 		}
 		stripped[key] = value
@@ -145,6 +147,10 @@ func createAccountRecord(ctx context.Context, client *dbent.Client, account *ser
 		return service.ErrAccountNilInput
 	}
 
+	if _, exists := account.Extra[service.OpenAIAuthRecoveryExtraKey]; exists {
+		account.Extra = copyJSONMap(account.Extra)
+		delete(account.Extra, service.OpenAIAuthRecoveryExtraKey)
+	}
 	builder := client.Account.Create().
 		SetName(account.Name).
 		SetNillableNotes(account.Notes).
@@ -685,7 +691,7 @@ func lockAndMergeAccountProbeExtra(
 			extra -> 'grok_observed_models',
 			extra -> 'upstream_model_metadata',
 			extra -> 'upstream_billing_group_sync_enabled',
-			jsonb_build_object('extra',extra,'schedulable',schedulable)
+			jsonb_build_object('extra',extra,'schedulable',schedulable,'status',status)
 		FROM accounts
 		WHERE id = $1 AND deleted_at IS NULL
 		FOR NO KEY UPDATE
@@ -744,10 +750,12 @@ func lockAndMergeAccountProbeExtra(
 	}
 
 	extra := copyJSONMap(normalizeJSONMap(account.Extra))
+	delete(extra, service.OpenAIAuthRecoveryExtraKey)
 	if account.SupportsIntelligenceScheduling() && len(currentIntelligenceState) > 0 {
 		var current struct {
 			Extra       map[string]any `json:"extra"`
 			Schedulable bool           `json:"schedulable"`
+			Status      string         `json:"status"`
 		}
 		if err := json.Unmarshal(currentIntelligenceState, &current); err != nil {
 			return nil, err
@@ -756,6 +764,10 @@ func lockAndMergeAccountProbeExtra(
 		isAutoPaused, _ := current.Extra[service.IntelligenceAutoPauseExtraKey].(bool)
 		if wasAutoPaused != isAutoPaused || account.Extra[service.IntelligenceSchedulingGenerationExtraKey] != current.Extra[service.IntelligenceSchedulingGenerationExtraKey] {
 			account.Schedulable = current.Schedulable
+		}
+		if marker, ok := current.Extra[service.OpenAIAuthRecoveryExtraKey]; ok && identityUnchanged &&
+			account.Status == current.Status && !account.Schedulable && !current.Schedulable {
+			extra[service.OpenAIAuthRecoveryExtraKey] = marker
 		}
 		for _, key := range []string{service.IntelligenceAutoPauseEnabledExtraKey, service.IntelligenceSchedulingGenerationExtraKey, service.IntelligenceAutoPauseExtraKey} {
 			delete(extra, key)
@@ -1556,6 +1568,31 @@ func (r *accountRepository) SetError(ctx context.Context, id int64, errorMsg str
 		SetErrorMessage(errorMsg).
 		SetSchedulable(false).
 		Save(ctx)
+	return r.afterSetError(ctx, id, err)
+}
+
+// SetOpenAIAuthError is only used for explicit credential rejection, not
+// general 403s, billing errors, policy blocks or administrative actions.
+func (r *accountRepository) SetOpenAIAuthError(ctx context.Context, id, expectedVersion int64, errorMsg string) error {
+	if scoped := r.accountTransactionScope(ctx); scoped != r {
+		return scoped.SetOpenAIAuthError(ctx, id, expectedVersion, errorMsg)
+	}
+	// Do not let a late failure from the old version disable a recovered account.
+	result, err := r.client.ExecContext(ctx, `UPDATE accounts AS a SET status='error', error_message=$2,
+		schedulable=FALSE, extra=`+openAIAuthPauseExtraSQL+`, updated_at=NOW()
+		WHERE a.id=$1 AND a.deleted_at IS NULL AND a.platform='openai' AND a.type='oauth'
+		 AND a.status IN ('active','error')
+		 AND COALESCE(NULLIF(a.credentials->>'_token_version',''),'0')=$3::bigint::text`, id, errorMsg, expectedVersion)
+	if err != nil {
+		return err
+	}
+	if n, err := result.RowsAffected(); err != nil || n == 0 {
+		return err
+	}
+	return r.afterSetError(ctx, id, nil)
+}
+
+func (r *accountRepository) afterSetError(ctx context.Context, id int64, err error) error {
 	if err != nil {
 		return err
 	}
@@ -1791,12 +1828,17 @@ func (r *accountRepository) setOAuthErrorIfCredentialsUnchanged(
 	if err != nil {
 		return false, err
 	}
+	markPause := ""
+	if platform == service.PlatformOpenAI {
+		markPause = "extra = " + openAIAuthPauseExtraSQL + ","
+	}
 	result, err := r.sql.ExecContext(ctx, `
 		WITH updated AS (
 		UPDATE accounts AS a
 		SET status = $1,
 			error_message = $2,
 			schedulable = FALSE,
+			`+markPause+`
 			updated_at = NOW()
 		WHERE a.id = $3
 			AND a.deleted_at IS NULL
@@ -2944,7 +2986,7 @@ func (r *accountRepository) UpdateExtra(ctx context.Context, id int64, updates m
 	if scoped := r.accountTransactionScope(ctx); scoped != r {
 		return scoped.UpdateExtra(ctx, id, updates)
 	}
-	updates = stripCodexFingerprintSeedFromExtraUpdate(updates)
+	updates = stripManagedAccountExtraUpdates(updates)
 	if len(updates) == 0 {
 		return nil
 	}
@@ -3238,7 +3280,7 @@ func (r *accountRepository) BulkUpdate(ctx context.Context, ids []int64, updates
 	if len(ids) == 0 {
 		return 0, nil
 	}
-	updates.Extra = stripCodexFingerprintSeedFromExtraUpdate(updates.Extra)
+	updates.Extra = stripManagedAccountExtraUpdates(updates.Extra)
 
 	setClauses := make([]string, 0, 8)
 	args := make([]any, 0, 8)
@@ -3369,8 +3411,12 @@ func (r *accountRepository) BulkUpdate(ctx context.Context, ids []int64, updates
 	_, changesBaseURL := updates.Credentials["base_url"]
 	_, explicitTier := updates.Extra[service.OpenAIIgnoreDefaultServiceTierDowngradeExtraKey]
 	resetTier := changesBaseURL && !explicitTier
-	if resetTier || updates.Schedulable != nil || len(updates.Extra) > 0 || len(ollamaGroupIdentityChanges) > 0 || len(opencodeGroupIdentityChanges) > 0 || ollamaProxyIdentityChanged != "" || updates.EnsureCodexFingerprintSeed {
+	cancelRecovery := updates.Status != nil || len(updates.Credentials) > 0 || updates.ProxyID != nil
+	if resetTier || cancelRecovery || updates.Schedulable != nil || len(updates.Extra) > 0 || len(ollamaGroupIdentityChanges) > 0 || len(opencodeGroupIdentityChanges) > 0 || ollamaProxyIdentityChanged != "" || updates.EnsureCodexFingerprintSeed {
 		extraExpression := "COALESCE(extra, '{}'::jsonb)"
+		if cancelRecovery && updates.Schedulable == nil {
+			extraExpression = "CASE WHEN platform='openai' AND type='oauth' THEN extra - 'openai_auth_recovery' ELSE extra END"
+		}
 		if resetTier {
 			extraExpression = "(CASE WHEN platform = 'openai' AND (credentials ->> 'base_url') IS DISTINCT FROM (" + credentialPlaceholder + "::jsonb ->> 'base_url') THEN " + extraExpression + " - '" + service.OpenAIIgnoreDefaultServiceTierDowngradeExtraKey + "' ELSE " + extraExpression + " END)"
 		}

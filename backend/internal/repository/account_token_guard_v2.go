@@ -17,6 +17,7 @@ type accountTokenGuardV2Repository struct {
 func (r *accountTokenGuardV2Repository) UpdateSwitches(ctx context.Context, id int64, enabled, autoRelogin *bool) error {
 	result, err := r.db.ExecContext(ctx, `UPDATE account_token_guard_v2_accounts
 		SET enabled = COALESCE($2, enabled), auto_relogin_enabled = COALESCE($3, auto_relogin_enabled),
+			last_automatic_task_id = CASE WHEN $2 = FALSE OR $3 = FALSE THEN NULL ELSE last_automatic_task_id END,
 			next_probe_at = CASE WHEN $2 = TRUE AND NOT enabled THEN LEAST(next_probe_at, NOW()) ELSE next_probe_at END,
 			updated_at = NOW() WHERE account_id = $1`, id, enabled, autoRelogin)
 	if err != nil {
@@ -44,6 +45,8 @@ func (r *accountTokenGuardV2Repository) UpsertAccount(ctx context.Context, accou
 		ON CONFLICT (account_id) DO UPDATE
 		SET enabled = EXCLUDED.enabled,
 			auto_relogin_enabled = EXCLUDED.auto_relogin_enabled,
+			last_automatic_task_id = CASE WHEN EXCLUDED.enabled AND EXCLUDED.auto_relogin_enabled
+				THEN account_token_guard_v2_accounts.last_automatic_task_id END,
 			next_probe_at = CASE WHEN EXCLUDED.enabled THEN LEAST(account_token_guard_v2_accounts.next_probe_at, NOW()) ELSE account_token_guard_v2_accounts.next_probe_at END,
 			updated_at = NOW()
 	`, accountID, enabled, autoRelogin)

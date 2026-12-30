@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <defs><linearGradient id="vl-gilt" x2=".32" y2="1"><stop stop-color="#fff9bd"/><stop offset=".28" stop-color="#ffda50"/><stop offset=".72" stop-color="#ffb428"/><stop offset="1" stop-color="#ffdc43"/></linearGradient></defs>
+  <g stroke="#311d31" stroke-width="2.1" stroke-linejoin="round">
+      <circle cx="20" cy="21" r="17.9" fill="#ea8a18"/><circle cx="20" cy="18.5" r="17.6" fill="url(#vl-gilt)"/>
+      <circle cx="20" cy="18.5" r="13.1" fill="#ffbc23" stroke="#cb7517" stroke-width="1.4"/>
+      <path d="M7 14Q11 5 19 5M25 6h.2" fill="none" stroke="#fffce1" stroke-linecap="round" stroke-width="2.7"/>
+      <path d="M22 8 12 21h7l-2 8 11-14h-7l3-7Z" fill="#fff4a3" stroke-width="1.9"/>
+    </g>
+</svg>

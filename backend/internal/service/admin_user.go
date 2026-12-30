@@ -13,9 +13,11 @@ import (
 	dbent "github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/ent/authidentity"
 	"github.com/Wei-Shaw/sub2api/ent/authidentitychannel"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/adminaccess"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/pagination"
+	"github.com/Wei-Shaw/sub2api/internal/stardrop"
 )
 
 // User management implementations
@@ -528,17 +530,54 @@ func (s *adminServiceImpl) BatchUpdateLimits(ctx context.Context, userIDs []int6
 	return affected, nil
 }
 
+// Store one receipt with the balance change. Capture checks both campaign
+// switches inside this transaction, never a client-provided opt-in.
+func (s *adminServiceImpl) depositWithReceipt(ctx context.Context, userID int64, amount float64, notes string) (BalanceChange, error) {
+	if amount <= 0 || s.entClient == nil {
+		return BalanceChange{}, stardrop.ErrInvalid
+	}
+	code, err := GenerateRedeemCode()
+	if err != nil {
+		return BalanceChange{}, err
+	}
+	tx, err := s.entClient.Tx(ctx)
+	if err != nil {
+		return BalanceChange{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	txCtx := dbent.NewTxContext(ctx, tx)
+	change, err := s.userRepo.AdjustBalance(txCtx, userID, amount)
+	if err != nil {
+		return change, err
+	}
+	now := time.Now()
+	receipt := &RedeemCode{Code: code, Type: AdjustmentTypeAdminBalance, Value: amount, Status: StatusUsed, UsedBy: &userID, UsedAt: &now, Notes: notes}
+	if err = s.redeemCodeRepo.Create(txCtx, receipt); err != nil {
+		return BalanceChange{}, err
+	}
+	if promoErr := stardrop.Capture(ctx, tx.Client(), userID, receipt.ID, AdjustmentTypeAdminBalance); promoErr != nil {
+		logger.LegacyPrintf("service.admin", "stardrop receipt code_id=%d: %v", receipt.ID, promoErr)
+	}
+	return change, tx.Commit()
+}
+
 func (s *adminServiceImpl) UpdateUserBalance(ctx context.Context, userID int64, balance float64, operation string, notes string) (*User, error) {
 	// 余额调整必须走原子接口：先读后整行写回会把并发的计费扣款覆盖掉。
 	var (
 		change BalanceChange
 		err    error
 	)
+	// Only full-admin deposits qualify, never a set, deduction or scoped-key adjustment.
+	withReceipt := operation == "add" && balance > 0 && s.entClient != nil && adminaccess.RestrictedFromContext(ctx) == nil
 	switch operation {
 	case "set":
 		change, err = s.userRepo.SetBalance(ctx, userID, balance)
 	case "add":
-		change, err = s.userRepo.AdjustBalance(ctx, userID, balance)
+		if withReceipt {
+			change, err = s.depositWithReceipt(ctx, userID, balance, notes)
+		} else {
+			change, err = s.userRepo.AdjustBalance(ctx, userID, balance)
+		}
 	case "subtract":
 		change, err = s.userRepo.AdjustBalance(ctx, userID, -balance)
 	default:
@@ -572,7 +611,7 @@ func (s *adminServiceImpl) UpdateUserBalance(ctx context.Context, userID int64, 
 		}()
 	}
 
-	if balanceDiff != 0 {
+	if balanceDiff != 0 && !withReceipt {
 		code, err := GenerateRedeemCode()
 		if err != nil {
 			logger.LegacyPrintf("service.admin", "failed to generate adjustment redeem code: %v", err)

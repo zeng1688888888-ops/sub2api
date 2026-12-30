@@ -13,6 +13,9 @@ backend/migrations/*.sql text eol=lf
 
 # Shell 脚本
 *.sh text eol=lf
+start-qq-local.cmd text eol=crlf
+start-qq-resident.cmd text eol=crlf
+start-qq-bot.cmd text eol=crlf
 deploy/tests/fixtures/bin/* text eol=lf
 deploy/tests/fixtures/linux/* text eol=lf
 

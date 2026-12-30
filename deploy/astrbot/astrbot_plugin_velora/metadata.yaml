@@ -1,0 +1,7 @@
+name: astrbot_plugin_velora
+display_name: Velora 群助手
+desc: Velora QQ 绑定、活跃签到、私聊查余额与邀请返利
+author: Velora
+version: 1.0.0
+support_platforms: [aiocqhttp]
+astrbot_version: "==4.30.5"

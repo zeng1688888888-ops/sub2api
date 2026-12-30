@@ -130,7 +130,9 @@ func (r *accountRepository) listDueAccountAutomaticProbeIDs(ctx context.Context,
 
 // UpdateIntelligenceProbeSnapshot checks the locked row's mode and generation.
 // A probe started before a manual scheduling change still records its answer,
-// but cannot pause the account or restore the old consecutive-failure count.
+// but cannot change scheduling or restore the old consecutive-failure count.
+// The first new intelligence result consumes a pending recovery, even on
+// failure or timeout. A later unrelated test must never enable the account.
 func (r *accountRepository) UpdateIntelligenceProbeSnapshot(ctx context.Context, id int64, snapshot *service.OpenAICodexStateProbeSnapshot, pause bool) (service.IntelligenceSchedulingTransition, error) {
 	var transition service.IntelligenceSchedulingTransition
 	if scoped := r.accountTransactionScope(ctx); scoped != r {
@@ -144,28 +146,38 @@ func (r *accountRepository) UpdateIntelligenceProbeSnapshot(ctx context.Context,
 	rows, err := client.QueryContext(ctx, `
  WITH locked AS MATERIALIZED (
   SELECT id,schedulable,COALESCE(extra,'{}'::jsonb) AS extra,
-   `+intelligenceSchedulingEligibleSQL+` AS eligible
-  FROM accounts WHERE id=$2 AND deleted_at IS NULL FOR UPDATE
+   `+intelligenceSchedulingEligibleSQL+` AS eligible,
+   `+openAIRecoveryReadySQL+` AS recovery_ready
+  FROM accounts a WHERE id=$2 AND deleted_at IS NULL FOR UPDATE
  ), generation AS (
-  SELECT *, COALESCE(extra->>'intelligence_scheduling_generation','') = COALESCE($1::jsonb->>'scheduling_generation','') AS same_generation
+  SELECT *, COALESCE(extra->>'intelligence_scheduling_generation','') = COALESCE($1::jsonb->>'scheduling_generation','') AS same_generation,
+   CASE WHEN jsonb_typeof(extra->'openai_auth_recovery')='object'
+     AND extra->>'intelligence_scheduling_generation' = $1::jsonb->>'scheduling_generation'
+     AND $1::jsonb->>'method'='candy' THEN gen_random_uuid()::text END AS finish_recovery
   FROM locked
  ), decision AS (
   SELECT *, ($3::boolean AND eligible AND schedulable AND same_generation
-   AND COALESCE(extra->'intelligence_auto_pause_enabled','false'::jsonb) = 'true'::jsonb) AS do_pause
+   AND COALESCE(extra->'intelligence_auto_pause_enabled','false'::jsonb) = 'true'::jsonb) AS do_pause,
+   COALESCE(finish_recovery IS NOT NULL AND recovery_ready AND NOT $3::boolean
+    AND $1::jsonb->>'verdict'='healthy' AND COALESCE($1::jsonb->>'failure','')='',FALSE) AS do_resume
   FROM generation
  )
  UPDATE accounts a SET
-  schedulable=CASE WHEN d.do_pause THEN FALSE ELSE d.schedulable END,
-  extra=(CASE WHEN d.do_pause THEN d.extra||'{"intelligence_auto_paused":true}'::jsonb ELSE d.extra END)
+  schedulable=CASE WHEN d.do_pause THEN FALSE WHEN d.do_resume THEN TRUE ELSE d.schedulable END,
+  extra=(CASE WHEN d.do_pause THEN (d.extra-'openai_auth_recovery')||'{"intelligence_auto_paused":true}'::jsonb
+    WHEN d.finish_recovery IS NOT NULL THEN (d.extra-'openai_auth_recovery')
+     ||jsonb_build_object('intelligence_scheduling_generation',d.finish_recovery)
+    ELSE d.extra END)
    ||jsonb_build_object('openai_codex_state_probe', $1::jsonb
-    ||CASE WHEN d.same_generation THEN '{}'::jsonb ELSE jsonb_build_object(
+    ||CASE WHEN d.finish_recovery IS NOT NULL THEN jsonb_build_object('scheduling_generation',d.finish_recovery)
+      WHEN d.same_generation THEN '{}'::jsonb ELSE jsonb_build_object(
       'consecutive_healthy',0,'consecutive_degraded',0,
       'scheduling_generation',COALESCE(d.extra->>'intelligence_scheduling_generation','')) END
-    ||jsonb_build_object('reason', COALESCE($1::jsonb->>'reason','')||CASE WHEN d.do_pause THEN $4::text ELSE '' END)),
+    ||jsonb_build_object('reason', COALESCE($1::jsonb->>'reason','')||CASE WHEN d.do_pause THEN $4::text WHEN d.do_resume THEN $5::text ELSE '' END)),
   updated_at=NOW()
  FROM decision d WHERE a.id=d.id
- RETURNING a.extra->'openai_codex_state_probe',d.do_pause
-`, string(payload), id, pause, service.IntelligencePauseReason)
+ RETURNING a.extra->'openai_codex_state_probe',d.do_pause,d.do_resume
+`, string(payload), id, pause, service.IntelligencePauseReason, service.IntelligenceRecoveryReason)
 	if err != nil {
 		return transition, err
 	}
@@ -177,7 +189,7 @@ func (r *accountRepository) UpdateIntelligenceProbeSnapshot(ctx context.Context,
 		return transition, service.ErrAccountNotFound
 	}
 	var saved []byte
-	if err := rows.Scan(&saved, &transition.Paused); err != nil {
+	if err := rows.Scan(&saved, &transition.Paused, &transition.Resumed); err != nil {
 		return transition, err
 	}
 	if err := rows.Close(); err != nil {
@@ -186,7 +198,7 @@ func (r *accountRepository) UpdateIntelligenceProbeSnapshot(ctx context.Context,
 	if err := json.Unmarshal(saved, snapshot); err != nil {
 		return transition, err
 	}
-	if transition.Paused {
+	if transition.Paused || transition.Resumed {
 		if err := enqueueSchedulerOutbox(ctx, client, service.SchedulerOutboxEventAccountChanged, &id, nil, nil); err != nil {
 			logger.LegacyPrintf("repository.account", "enqueue intelligence scheduling change failed: account=%d err=%v", id, err)
 		}

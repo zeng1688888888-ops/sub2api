@@ -1,0 +1,43 @@
+# Standalone private gateway on the site side. Do NOT include in the public vhost.
+# Example addresses only. Run inside the backend's network namespace on a private link.
+worker_processes 1;
+pid logs/site-bridge.pid;
+error_log stderr crit;
+events { worker_connections 128; }
+http {
+    access_log off;
+    server {
+        listen 10.70.0.10:18443 ssl;
+        server_name qq-gateway.internal;
+        allow 10.70.0.20;
+        deny all;
+        ssl_protocols TLSv1.2 TLSv1.3;
+        ssl_certificate certs/site-chain.pem;
+        ssl_certificate_key certs/site-key.pem;
+        # Dedicated CA for this worker only, not the system/public CA bundle.
+        ssl_client_certificate certs/worker-ca.pem;
+        ssl_verify_client on;
+        client_max_body_size 1k;
+        client_header_timeout 3s;
+        client_body_timeout 3s;
+        keepalive_timeout 5s;
+        location ~ ^/api/v1/bot/(challenge|pair|status|balance|affiliate|checkin)$ {
+            if ($request_method != POST) { return 405; }
+            if ($args != "") { return 404; }
+            proxy_next_upstream off;
+            proxy_connect_timeout 1s;
+            proxy_read_timeout 4s;
+            proxy_send_timeout 2s;
+            # Only signed bot headers. Never relay browser cookies, bearer keys or proxy identity.
+            proxy_pass_request_headers off;
+            proxy_set_header Content-Type application/json;
+            proxy_set_header X-Sub2-Bot-Timestamp $http_x_sub2_bot_timestamp;
+            proxy_set_header X-Sub2-Bot-Nonce $http_x_sub2_bot_nonce;
+            proxy_set_header X-Sub2-Bot-Signature $http_x_sub2_bot_signature;
+            proxy_set_header X-Sub2-Provider-Subject $http_x_sub2_provider_subject;
+            proxy_set_header X-Sub2-Group-Id $http_x_sub2_group_id;
+            proxy_pass http://127.0.0.1:8080;
+        }
+        location / { return 404; }
+    }
+}

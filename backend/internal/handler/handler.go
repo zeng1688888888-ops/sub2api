@@ -52,6 +52,9 @@ type AdminHandlers struct {
 type Handlers struct {
 	Auth             *AuthHandler
 	User             *UserHandler
+	Checkin          *CheckinHandler
+	Stardrop         *StardropHandler
+	QQClub           *QQClubHandler
 	MCPOAuth         *MCPOAuthHandler
 	APIKey           *APIKeyHandler
 	Usage            *UsageHandler

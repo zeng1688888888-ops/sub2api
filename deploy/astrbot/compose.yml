@@ -1,0 +1,86 @@
+# Always a separate project. Never merge this file into the website project.
+name: velora-qq
+
+x-hardened: &hardened
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  user: '10001:10001'
+  stop_grace_period: 10s
+  logging:
+    driver: local
+    options:
+      max-size: 4m
+      max-file: '2'
+
+services:
+  bridge:
+    <<: *hardened
+    image: nginx@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3
+    # Only this small, trusted forwarder joins the API namespace. No TCP listener.
+    network_mode: container:${QQ_SITE_CONTAINER:-sub2api}
+    cpus: '0.15'
+    mem_limit: 48m
+    pids_limit: 24
+    tmpfs: ['/tmp:size=8m,mode=1777']
+    volumes:
+      - type: bind
+        source: ./docker-bridge.conf
+        target: /etc/nginx/nginx.conf
+        read_only: true
+        bind: {create_host_path: false}
+      - type: volume
+        source: channel
+        target: /run/velora-qq
+        volume: {nocopy: true}
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - |
+        if test -S /run/velora-qq/backend.sock; then unlink /run/velora-qq/backend.sock; fi
+        exec nginx -e stderr -g 'daemon off;'
+    healthcheck:
+      test: [CMD-SHELL, 'test -S /run/velora-qq/backend.sock']
+      interval: 5s
+      timeout: 2s
+      retries: 5
+
+  astrbot:
+    <<: *hardened
+    build: .
+    depends_on:
+      bridge: {condition: service_healthy}
+    cpus: '0.75'
+    mem_limit: 768m
+    pids_limit: 128
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    env_file:
+      - ${VELORA_QQ_DIR:-/srv/velora-qq}/site.env
+      - ${VELORA_QQ_DIR:-/srv/velora-qq}/scope.env
+    secrets: [onebot_token]
+    volumes:
+      - type: volume
+        source: channel
+        target: /run/velora-qq
+        volume: {nocopy: true}
+        read_only: true
+    # Startup prerequisite for the QQ client, NOT an assertion that QQ logged in.
+    healthcheck:
+      test: [CMD, python, -B, docker_worker.py, --listener]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+
+secrets:
+  onebot_token:
+    file: ${VELORA_QQ_DIR:-/srv/velora-qq}/onebot.token
+
+volumes:
+  channel:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=1m,mode=0700,uid=10001,gid=10001

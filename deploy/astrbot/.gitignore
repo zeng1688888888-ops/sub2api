@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.astrbot
+data/
+astrbot.lock
+onebot.token
+onebot11_*.json
+velora-qq-probe-*/
+qq.local.json
+qq.bot.json
+qq-data/
+client/

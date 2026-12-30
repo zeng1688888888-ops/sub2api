@@ -25,3 +25,31 @@ describe('balance operation error feedback', () => {
     expect(w.get('button[type="submit"]').attributes('disabled')).toBeUndefined()
   })
 })
+
+it('uses a stable key on deposit retry without asking for promotion enrollment', async () => {
+  mocks.updateBalance.mockRejectedValue({ message: 'unconfirmed' })
+  const view = mount(UserBalanceModal, {
+    props: { show: true, operation: 'add', user: { id: 1, email: 'a@example.com', balance: 5 } as AdminUser },
+    global: { stubs: { BaseDialog: { template: '<div><slot /></div>' } } }
+  })
+  await flushPromises()
+  expect(view.find('[type="checkbox"]').exists()).toBe(false)
+  await view.get('[type="number"]').setValue(10)
+  await view.get('form').trigger('submit')
+  await flushPromises()
+  await view.get('form').trigger('submit')
+  await flushPromises()
+  const key = mocks.updateBalance.mock.calls[0][4]
+  expect(key).toMatch(/^deposit-1-/)
+  expect(mocks.updateBalance.mock.calls[1][4]).toBe(key)
+  await view.get('[type="number"]').setValue(12)
+  await view.get('form').trigger('submit')
+  await flushPromises()
+  expect(mocks.updateBalance.mock.calls[2][4]).not.toBe(key)
+  await view.setProps({ operation: 'subtract' })
+  await view.get('[type="number"]').setValue(2)
+  await view.get('form').trigger('submit')
+  await flushPromises()
+  expect(mocks.updateBalance).toHaveBeenLastCalledWith(1, 2, 'subtract', '')
+  expect(view.find('[type="checkbox"]').exists()).toBe(false)
+})

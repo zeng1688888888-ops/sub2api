@@ -346,6 +346,8 @@ curl -sSL https://raw.githubusercontent.com/Wei-Shaw/sub2api/main/deploy/install
 
 使用 Docker Compose 部署，包含 PostgreSQL 和 Redis 容器。
 
+**已有网站接入 QQ 群助手**：不要重跑下面的初始化脚本。先阅读[同机 Docker 部署与只读预检](deploy/astrbot/PRODUCTION.md)。网页签到不依赖 QQ；机器人使用单独的 Compose 项目，首次上线先仅允许测试人。
+
 #### 前置条件
 
 - Docker 20.10+

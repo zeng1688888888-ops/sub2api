@@ -135,6 +135,10 @@ export default defineConfig(({ mode }) => {
               return 'vendor-i18n'
             }
 
+            // Keep payment SDK bootstrapping (including third-party script loads) off account pages.
+            if (id.includes('@airwallex/components-sdk')) {
+              return 'vendor-airwallex'
+            }
             // Stripe 仅在支付流程中按需加载，避免进入首页公共依赖。
             if (id.includes('/@stripe/stripe-js/')) {
               return 'vendor-stripe'

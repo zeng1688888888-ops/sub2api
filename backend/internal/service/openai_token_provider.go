@@ -282,7 +282,7 @@ func (p *OpenAITokenProvider) disableAccountMissingRefreshToken(account *Account
 	}
 	p.blockAccountScheduling(account, "missing_refresh_token")
 	bgCtx := context.Background()
-	if err := p.accountRepo.SetError(bgCtx, account.ID, reason); err != nil {
+	if err := setAccountCredentialError(bgCtx, p.accountRepo, account, reason, true); err != nil {
 		slog.Warn("openai_token_provider.set_error_failed",
 			"account_id", account.ID,
 			"error", err,

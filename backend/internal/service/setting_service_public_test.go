@@ -334,3 +334,25 @@ func TestSettingService_GetPublicSettings_MCPEnabledFollowsExplicitPublicURL(t *
 		require.Contains(t, string(encoded), fmt.Sprintf(`"mcp_enabled":%t`, tc.want))
 	}
 }
+
+func TestQQClubPublicSettings(t *testing.T) {
+	cfg := &config.Config{}
+	for _, enabled := range []bool{false, true} {
+		if enabled {
+			cfg.QQClub = config.QQClubConfig{GroupID: "2200001", BotSecret: "test-only-qq-club-key-never-export-this-value"}
+		}
+		svc := NewSettingService(&settingPublicRepoStub{values: map[string]string{}}, cfg)
+		settings, err := svc.GetPublicSettings(t.Context())
+		require.NoError(t, err)
+		require.Equal(t, enabled, settings.QQClubEnabled)
+		payload, err := svc.GetPublicSettingsForInjection(t.Context())
+		require.NoError(t, err)
+		encoded, err := json.Marshal(payload)
+		require.NoError(t, err)
+		require.Contains(t, string(encoded), fmt.Sprintf(`"qq_club_enabled":%t`, enabled))
+		if enabled {
+			require.NotContains(t, string(encoded), cfg.QQClub.BotSecret)
+			require.NotContains(t, string(encoded), cfg.QQClub.GroupID)
+		}
+	}
+}

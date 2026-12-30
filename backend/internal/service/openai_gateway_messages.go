@@ -944,6 +944,7 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminalWithImages(
 	account *Account,
 	logPrefix string,
 	requestID string,
+	observers ...func(*apicompat.ResponsesStreamEvent),
 ) (*apicompat.ResponsesResponse, OpenAIUsage, *apicompat.BufferedResponseAccumulator, openAICompatPriorModelAudit, string, []byte, *openAIImageOutputCounter, error) {
 	acc := apicompat.NewBufferedResponseAccumulator()
 	acc.XAIServerSideSearch = account != nil && account.IsGrok()
@@ -954,8 +955,13 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminalWithImages(
 		return nil, usage, acc, openAICompatPriorModelAudit{}, "", nil, imageCounter, errors.New("upstream response body is nil")
 	}
 	prior := newOpenAICompatPriorModelAudit(account)
-	recordPrior := func(event *apicompat.ResponsesStreamEvent) {
+	recordEvent := func(event *apicompat.ResponsesStreamEvent) {
+		acc.ProcessEvent(event)
 		prior.record(event)
+		// Observe decoded events before fillTerminalOutput can replace empty output.
+		for _, observe := range observers {
+			observe(event)
+		}
 	}
 
 	scanner := s.newUpstreamSSEScanner(resp.Body)
@@ -1042,8 +1048,7 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminalWithImages(
 					var event apicompat.ResponsesStreamEvent
 					if err := json.Unmarshal([]byte(payload), &event); err == nil {
 						s.parseSSEUsageBytesWithType([]byte(payload), event.Type, &usage)
-						acc.ProcessEvent(&event)
-						recordPrior(&event)
+						recordEvent(&event)
 						if response := openAICompatTerminalResponse(&event, []byte(payload)); isOpenAICompatResponsesTerminalEvent(event.Type) && response != nil {
 							if event.Usage != nil {
 								usage = copyOpenAIUsageFromResponsesUsage(event.Usage)
@@ -1094,8 +1099,7 @@ func (s *OpenAIGatewayService) readOpenAICompatBufferedTerminalWithImages(
 			}
 			s.parseSSEUsageBytesWithType([]byte(payload), event.Type, &usage)
 
-			acc.ProcessEvent(&event)
-			recordPrior(&event)
+			recordEvent(&event)
 
 			if response := openAICompatTerminalResponse(&event, []byte(payload)); isOpenAICompatResponsesTerminalEvent(event.Type) && response != nil {
 				if event.Usage != nil {

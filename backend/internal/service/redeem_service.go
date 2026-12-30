@@ -13,6 +13,7 @@ import (
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/pagination"
+	"github.com/Wei-Shaw/sub2api/internal/stardrop"
 )
 
 var (
@@ -541,6 +542,12 @@ func (s *RedeemService) redeem(ctx context.Context, userID int64, code string, r
 		return nil, unsupportedRedeemTypeError(redeemCode.Type)
 	}
 
+	// Payment fulfillment uses an internal balance code and is not a promotion source.
+	if redeemCode.Type == RedeemTypeBalance && redeemCode.Value > 0 && ctx.Value(ctxKeySkipRedeemAffiliate{}) == nil {
+		if promoErr := stardrop.Capture(ctx, tx.Client(), userID, redeemCode.ID, RedeemTypeBalance); promoErr != nil {
+			logger.LegacyPrintf("service.redeem", "stardrop receipt code_id=%d: %v", redeemCode.ID, promoErr)
+		}
+	}
 	// 提交事务
 	if err := tx.Commit(); err != nil {
 		return nil, fmt.Errorf("commit transaction: %w", err)

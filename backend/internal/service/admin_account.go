@@ -516,6 +516,7 @@ func buildAccountForCreate(input *CreateAccountInput, accountExtra map[string]an
 	delete(accountExtra, AccountSVGProbeExtraKey)
 	delete(accountExtra, IntelligenceAutoPauseExtraKey)
 	delete(accountExtra, IntelligenceSchedulingGenerationExtraKey)
+	delete(accountExtra, OpenAIAuthRecoveryExtraKey)
 	accountExtra = prepareCodexFingerprintExtraForCreate(input.Platform, input.Type, accountExtra)
 	account := &Account{
 		Name:        input.Name,
@@ -846,6 +847,7 @@ func (s *adminServiceImpl) UpdateAccount(ctx context.Context, id int64, input *U
 		delete(normalizedExtra, IntelligenceAutoPauseExtraKey)
 		delete(normalizedExtra, IntelligenceAutoPauseEnabledExtraKey)
 		delete(normalizedExtra, IntelligenceSchedulingGenerationExtraKey)
+		delete(normalizedExtra, OpenAIAuthRecoveryExtraKey)
 		// 目录观察和能力 metadata 只由同步写入。表单里的旧值或注入值不能进入本次更新。
 		delete(normalizedExtra, grokObservedModelsExtraKey)
 		delete(normalizedExtra, UpstreamModelMetadataExtraKey)
@@ -1178,6 +1180,7 @@ func (s *adminServiceImpl) UpdateAccountExtra(ctx context.Context, id int64, upd
 	delete(updates, IntelligenceAutoPauseExtraKey)
 	delete(updates, IntelligenceAutoPauseEnabledExtraKey)
 	delete(updates, IntelligenceSchedulingGenerationExtraKey)
+	delete(updates, OpenAIAuthRecoveryExtraKey)
 	var loadedAccount *Account
 	loadAccount := func() (*Account, error) {
 		if loadedAccount != nil {
@@ -1264,6 +1267,7 @@ func (s *adminServiceImpl) BulkUpdateAccounts(ctx context.Context, input *BulkUp
 	delete(input.Extra, IntelligenceAutoPauseExtraKey)
 	delete(input.Extra, IntelligenceAutoPauseEnabledExtraKey)
 	delete(input.Extra, IntelligenceSchedulingGenerationExtraKey)
+	delete(input.Extra, OpenAIAuthRecoveryExtraKey)
 
 	if len(input.AccountIDs) == 0 && input.Filters != nil {
 		accountIDs, err := s.resolveBulkUpdateTargetIDs(ctx, input.Filters)

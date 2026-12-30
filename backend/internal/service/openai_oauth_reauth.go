@@ -859,7 +859,8 @@ func (s *OpenAIOAuthReauthService) applyReauthTokenInfo(ctx context.Context, rec
 			newCredentials[key] = value
 		}
 	}
-	newCredentials["_token_version"] = time.Now().UnixMilli()
+	version := time.Now().UnixMilli()
+	newCredentials["_token_version"] = version
 	newCredentials = SanitizeStoredCredentials(account.Platform, newCredentials)
 	extra := map[string]any{}
 	if tokenInfo.Email != "" {
@@ -873,6 +874,9 @@ func (s *OpenAIOAuthReauthService) applyReauthTokenInfo(ctx context.Context, rec
 			extra[key] = value
 		}
 	}
+	// Only stage a candidate. The repository checks pause ownership and task
+	// origin under lock; authorization alone never opens the switch.
+	prepareOpenAIAuthRecovery(account, extra, tokenInfo.PlanType, taskID, version)
 	if err := s.repo.UpdateStage(ctx, taskID, record.WorkerID, OpenAIOAuthReauthStageApplyingCredentials); err != nil {
 		return s.failCallback(ctx, taskID, "re-login task state changed unexpectedly", err)
 	}

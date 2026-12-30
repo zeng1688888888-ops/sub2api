@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 105">
+  <defs><path id="vl-spark" d="M20 0C23 15 25 17 40 20 25 23 23 25 20 40 17 25 15 23 0 20 15 17 17 15 20 0Z" stroke-linejoin="round"/>
+  <symbol id="vl-glow" viewBox="0 0 112 110">
+    <g stroke="#251b2c" stroke-linejoin="round" stroke-width="2.8">
+      <use href="#vl-spark" transform="translate(5 31) scale(.47)" fill="#fff6a2" stroke-width="5.4"/>
+      <use href="#vl-spark" transform="translate(84 8) scale(.58)" fill="#ffde43" stroke-width="4.4"/>
+      <use href="#vl-spark" transform="translate(89 67) scale(.42)" fill="#fff9ed" stroke-width="6"/>
+    </g>
+  </symbol>
+  <linearGradient id="vl-gilt" x2=".32" y2="1"><stop stop-color="#fff9bd"/><stop offset=".28" stop-color="#ffda50"/><stop offset=".72" stop-color="#ffb428"/><stop offset="1" stop-color="#ffdc43"/></linearGradient>
+  <symbol id="vl-chip" viewBox="0 0 40 40">
+    <g stroke="#311d31" stroke-width="2.1" stroke-linejoin="round">
+      <circle cx="20" cy="21" r="17.9" fill="#ea8a18"/><circle cx="20" cy="18.5" r="17.6" fill="url(#vl-gilt)"/>
+      <circle cx="20" cy="18.5" r="13.1" fill="#ffbc23" stroke="#cb7517" stroke-width="1.4"/>
+      <path d="M7 14Q11 5 19 5M25 6h.2" fill="none" stroke="#fffce1" stroke-linecap="round" stroke-width="2.7"/>
+      <path d="M22 8 12 21h7l-2 8 11-14h-7l3-7Z" fill="#fff4a3" stroke-width="1.9"/>
+    </g>
+  </symbol></defs>
+  <g transform="rotate(5 56 53) translate(6 5)">
+  <g stroke="#241a29" stroke-linejoin="round" stroke-linecap="round" stroke-width="3.6">
+      <rect x="12" y="12" width="80" height="46" rx="12" fill="#ffae2f"/>
+      <rect x="19" y="20" width="66" height="32" rx="6" fill="#ad5221"/>
+      <path d="M12 56Q0 32 27 36Q26 23 42 26Q59 13 70 33Q94 25 91 55Z" fill="#ffdb3b"/>
+      <use href="#vl-chip" x="9" y="27" width="27" height="27"/>
+      <use href="#vl-chip" x="66" y="28" width="28" height="28"/>
+      <path d="M44 23 59 19 70 29 57 49 33 35Z" fill="#8acfff" stroke-width="2.7"/>
+      <path d="M34 35 69 29M44 24 47 33 58 47 56 31 59 20" stroke-width="1.6" fill="none"/>
+      <path d="M28 38 35 33 45 38 40 52H25Z" fill="#ef7b95" stroke-width="2.5"/>
+      <path d="M10 51H94L91 82Q90 88 85 88H19Q14 88 13 82Z" fill="#ff9034"/>
+      <path d="M13 68H91M15 78H89" stroke-width="2.4" stroke="#ad4520"/>
+      <path d="M15 53H25L27 87H17ZM79 53H89L87 87H77Z" fill="url(#vl-gilt)" stroke-width="3.1"/>
+      <rect x="6" y="45" width="92" height="13" rx="4" fill="url(#vl-gilt)"/>
+      <path d="M14 85H90" stroke-width="4"/>
+      <path d="M52 45 59 55 71 56 62 65 64 77 52 71 40 77 42 65 33 56 45 55Z" fill="#ffe647" stroke-width="3.3"/>
+      <path d="M17 50H30M25 17H39" stroke-width="3.4" stroke="#fff9c6"/>
+    </g>
+  </g>
+  <use href="#vl-glow" width="112" height="105"/>
+</svg>

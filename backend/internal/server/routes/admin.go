@@ -79,6 +79,19 @@ func RegisterAdminRoutes(
 
 		// 系统设置
 		registerSettingsRoutes(admin, h, stepUpAuth)
+		if h.Stardrop != nil {
+			promo := admin.Group("/stardrop")
+			promo.GET("/settings", h.Stardrop.Settings)
+			promo.PUT("/settings", gin.HandlerFunc(stepUpAuth), h.Stardrop.Save)
+			promo.POST("/end", gin.HandlerFunc(stepUpAuth), h.Stardrop.End)
+			promo.POST("/next", gin.HandlerFunc(stepUpAuth), h.Stardrop.Next)
+			promo.GET("/report", h.Stardrop.Report)
+			promo.POST("/retry", gin.HandlerFunc(stepUpAuth), h.Stardrop.Retry)
+		}
+		if h.Checkin != nil {
+			admin.GET("/checkin", h.Checkin.AdminReport)
+			admin.PUT("/checkin", gin.HandlerFunc(stepUpAuth), h.Checkin.AdminSave)
+		}
 
 		// 数据管理
 		registerDataManagementRoutes(admin, h, stepUpAuth)
